@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money leak report · Foryn</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00005D">
+<meta name="description" content="Where your business is losing money, and what fixing it looks like.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Foryn">
+<meta property="og:title" content="Your money leak report · Foryn">
+<meta property="og:description" content="Where your business is losing money, and what fixing it looks like.">
+<meta property="og:url" content="https://forynhq.github.io/report/">
+<meta property="og:image" content="https://forynhq.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Foryn money leak report (leakCheck result page and forynhq.github.io/report). Brand: navy text and buttons, blue as shapes, cyan only on navy */
+body { margin: 0; font-family: Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif !important; font-size: 16px !important; color: #0B0B1A; background: #F5F7FB !important; display: block !important; -webkit-text-size-adjust: 100%; }
+.lr { width: 100%; max-width: 640px; margin: 0 auto; padding: clamp(12px, 4vh, 40px) clamp(8px, 4vw, 24px) calc(28px + env(safe-area-inset-bottom)); text-align: left; box-sizing: border-box; }
+.lr *, .lr *::before, .lr *::after { box-sizing: border-box; }
+.lr-brand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 0 4px 12px; }
+.lr-logo { font-family: 'Futura PT', 'Futura Std', Futura, Jost, Arial, sans-serif; font-weight: 700; font-size: 22px; color: #00005D; letter-spacing: -.01em; }
+.lr-logo span { color: #367BFD; }
+.lr-tag { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #5b6170; }
+.lr-card { background: #FFFFFF; border: 1px solid #e3e8f4; border-radius: 16px; box-shadow: 0 6px 24px rgba(0, 0, 93, 0.06); padding: clamp(14px, 5vw, 28px); margin: 0 0 14px; }
+.lr h1 { margin: 2px 0 0; font-family: 'Futura PT', 'Futura Std', Futura, Jost, Arial, sans-serif; font-weight: 700; font-size: clamp(24px, 7vw, 34px); line-height: 1.15; color: #00005D; overflow-wrap: anywhere; }
+.lr h2 { margin: 0 0 12px; font-weight: 700; font-size: clamp(19px, 5vw, 22px); line-height: 1.25; color: #00005D; }
+.lr h3 { margin: 3px 0 0; font-weight: 700; font-size: 18px; line-height: 1.3; color: #00005D; min-width: 0; }
+.lr h4 { margin: 14px 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #367BFD; }
+.lr p { margin: 6px 0 0; font-size: 16px; line-height: 1.55; color: #0B0B1A; }
+.lr-sub { color: #5b6170 !important; margin: -6px 0 6px !important; }
+/* Save-your-link box (just after the form) */
+.lr-save { display: flex; flex-direction: column; gap: 4px; background: #00005D; color: #FFFFFF; border-radius: 16px; padding: 16px clamp(14px, 5vw, 24px); margin: 0 0 14px; }
+.lr-save b { font-size: 18px; color: #FFFFFF; }
+.lr-save span { font-size: 15px; line-height: 1.45; color: #E6E9F5; }
+/* Hero: who, score, money */
+.lr-hero { border-top: 5px solid #367BFD; }
+.lr-eyebrow { margin: 0 !important; font-size: 12px !important; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #5b6170 !important; }
+.lr-date { margin: 4px 0 0 !important; font-size: 14px !important; color: #5b6170 !important; }
+.lr-score { display: flex; align-items: center; gap: clamp(10px, 4vw, 24px); flex-wrap: wrap; margin-top: 18px; }
+.lr-gauge { width: clamp(130px, 40vw, 180px); height: auto; flex: 0 0 auto; }
+.lr-arc { stroke: #367BFD; }
+.lr-watch .lr-arc { stroke: #D97706; }
+.lr-leak .lr-arc { stroke: #C2410C; }
+.lr-good .lr-arc { stroke: #15803D; }
+.lr-gnum { font-family: Jost, Arial, sans-serif; font-weight: 700; font-size: 44px; fill: #00005D; }
+.lr-gmax { font-size: 20px; fill: #5b6170; }
+.lr-glabel { font-family: Jost, Arial, sans-serif; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; fill: #5b6170; }
+.lr-verdict { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.lr-verdict b { font-size: clamp(20px, 5.5vw, 24px); line-height: 1.2; color: #00005D; }
+.lr-leak .lr-verdict b { color: #9A3412; }
+.lr-watch .lr-verdict b { color: #92400E; }
+.lr-good .lr-verdict b { color: #166534; }
+.lr-verdict span { font-size: 15px; line-height: 1.45; color: #3d4250; }
+.lr-money { margin-top: 18px; padding: 16px clamp(14px, 4vw, 20px); border-radius: 14px; background: #F5F7FB; border: 1px solid #e3e8f4; }
+.lr-money-k { margin: 0 !important; font-size: 14px !important; color: #5b6170 !important; }
+.lr-money-v { margin: 2px 0 12px !important; font-size: 20px !important; font-weight: 700; color: #00005D !important; }
+.lr-money-big { margin: 2px 0 8px !important; font-family: 'Futura PT', 'Futura Std', Futura, Jost, Arial, sans-serif; font-size: clamp(26px, 8vw, 36px) !important; line-height: 1.15 !important; font-weight: 700; color: #9A3412 !important; }
+/* Scorecard */
+.lr-areas { list-style: none; margin: 0; padding: 0; }
+.lr-area { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid #eef1f8; }
+.lr-area:last-child { border-bottom: 0; padding-bottom: 0; }
+.lr-area-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lr-area-main b { font-size: 16px; color: #0B0B1A; }
+.lr-area-main span { font-size: 14px; line-height: 1.4; color: #5b6170; }
+.lr-pill { flex: 0 0 auto; font-style: normal; font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 999px; }
+.lr-p0 .lr-pill { background: #DCFCE7; color: #166534; }
+.lr-p1 .lr-pill { background: #FEF3C7; color: #92400E; }
+.lr-p2 .lr-pill { background: #FFEDD5; color: #9A3412; }
+/* Biggest leaks */
+.lr-leak { padding-top: 16px; margin-top: 16px; border-top: 1px solid #eef1f8; }
+.lr-card h2 + .lr-leak { padding-top: 0; margin-top: 0; border-top: 0; }
+.lr-leak-head { display: flex; gap: 12px; align-items: flex-start; }
+.lr-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: #00005D; color: #5FDFF8; font-weight: 700; font-size: 16px; }
+.lr-quote { padding: 10px 12px; background: #F5F7FB; border-left: 3px solid #367BFD; border-radius: 6px; color: #3d4250 !important; font-style: italic; margin-top: 12px !important; }
+/* Plan */
+.lr-plan { list-style: none; margin: 0; padding: 0; }
+.lr-plan li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid #eef1f8; }
+.lr-plan li:last-child { border-bottom: 0; padding-bottom: 0; }
+.lr-plan li > div { min-width: 0; }
+.lr-plan b { font-size: 16px; color: #00005D; }
+.lr-plan p { margin-top: 2px !important; }
+.lr-week { flex: 0 0 auto; width: 68px; text-align: center; font-size: 13px; font-weight: 700; padding: 5px 0; border-radius: 8px; background: #EAF1FF; color: #00005D; }
+/* Demo */
+.lr-label { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: #EAF1FF; color: #00005D; margin-bottom: 8px; }
+.lr-small { font-size: 13px !important; color: #5b6170 !important; margin-top: 8px !important; }
+/* Call to action */
+.lr-cta { background: #00005D; border-radius: 16px; padding: clamp(16px, 5vw, 28px); margin: 0 0 14px; }
+.lr-cta h2 { color: #FFFFFF; }
+.lr-cta p { color: #E6E9F5; }
+.lr-cta-note { font-size: 14px !important; margin-top: 14px !important; }
+.lr-btn { display: flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: #367BFD; color: #FFFFFF !important; font-weight: 700; font-size: 17px; line-height: 1.25; text-decoration: none !important; text-align: center; border: 2px solid #367BFD; }
+.lr-btn:active { background: #5FDFF8; border-color: #5FDFF8; color: #00005D !important; }
+.lr-btn-ghost { background: transparent; border-color: #FFFFFF; margin-top: 10px; }
+.lr-btn-light { background: #FFFFFF; border-color: #FFFFFF; color: #00005D !important; margin-top: 10px; }
+.lr-btn-outline { background: #FFFFFF; border-color: #00005D; color: #00005D !important; }
+.lr-print { display: block; width: 100%; min-height: 48px; margin: 0 0 14px; border-radius: 12px; border: 2px solid #00005D; background: #FFFFFF; color: #00005D; font: 700 16px Jost, Arial, sans-serif; cursor: pointer; }
+.lr-foot { margin: 6px 4px 0 !important; font-size: 13px !important; line-height: 1.5 !important; color: #5b6170 !important; text-align: center; }
+@media (max-width: 300px) {
+  .lr { padding: 6px 4px 16px; }
+  .lr-card, .lr-cta, .lr-save { padding: 12px; border-radius: 12px; }
+  .lr-area { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .lr-plan li { flex-direction: column; gap: 6px; }
+  .lr-leak-head { gap: 8px; }
+  .lr-num { width: 26px; height: 26px; font-size: 14px; }
+}
+@media print {
+  body { background: #FFFFFF !important; }
+  .lr-save, .lr-print, .lr-btn { display: none !important; }
+  .lr-card, .lr-cta { box-shadow: none; break-inside: avoid; }
+  .lr-cta { background: #FFFFFF; border: 2px solid #00005D; }
+  .lr-cta h2 { color: #00005D; } .lr-cta p { color: #0B0B1A; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><main class="lr"><section class="lr-card"><h2>Your report needs JavaScript</h2><p>Please open this link in your phone's browser.</p></section></main></noscript>
+<script>
+// Foryn money leak report: one file, used in two places.
+//  1. n8n leakCheck (scoreCheck): the build pastes this file above Code/leakCheck.js.
+//     It turns the form answers into the report page and the WhatsApp reply.
+//  2. The public report page https://forynhq.github.io/report/ (report.js there is a
+//     copy of this file). The answers travel in the link after "#", so the page needs
+//     no server and stores nothing.
+// Every value from the visitor or the link is cleaned, capped and escaped.
+//
+// ===== Settings =====
+const LeakReport = (() => {
+  const REPORT_URL = 'https://forynhq.github.io/report/';
+  const BOOK_LINK = 'https://cal.com/miracle-akintunde/book-a-call';
+  const FORYN_WA = '2349064710017';                  // public Foryn WhatsApp line
+  const FORYN_WA_SHOWN = '+234 906 471 0017';
+  const SLIP = 0.05;                                  // the "if just 1 in 20 sales slips" in the money box
+  const SLIP_WORDS = '1 in 20';
+  // Scored questions: answer position = points (0 fine, 1 watch, 2 leaking).
+  // The text must match the form's radio labels exactly (the build makes the form from this list).
+  const QUESTIONS = [
+    { key: 'orders', area: 'Orders', ask: 'When a customer orders by WhatsApp or phone, where does the order go?',
+      answers: ['Into a sheet or system straight away', 'Into a notebook, or written up later', 'It stays in the chat'] },
+    { key: 'owed', area: 'Money owed', ask: 'How do you know who still owes you money?',
+      answers: ['I can see it in one place any time', 'I add it up when I need to', 'I check chats, bank alerts and memory'] },
+    { key: 'reminders', area: 'Payment reminders', ask: 'How are customers reminded about a balance or an instalment?',
+      answers: ['Automatically, on the due date', 'I message them when I remember', 'Mostly, we wait for them to pay'] },
+    { key: 'enquiries', area: 'Enquiries', ask: 'Someone asks for a price and goes quiet. What happens next?',
+      answers: ['We follow up on a set day', 'Sometimes we follow up', 'Usually nothing'] },
+    { key: 'repeat', area: 'Past customers', ask: 'Do past customers hear from you again (new stock, renewals, reminders)?',
+      answers: ['Yes, regularly', 'Now and then', 'Rarely or never'] },
+    { key: 'time', area: 'Time spent by hand', ask: 'How much of your week goes on copying, counting and checking things by hand?',
+      answers: ['Under 2 hours', '2 to 5 hours', 'More than 5 hours'] },
+  ];
+  // Size questions for the naira estimate. values = the low, careful figure used for each answer.
+  const SIZE = [
+    { key: 'sales', ask: 'Roughly how many sales or orders do you get in a week?',
+      answers: ['Under 10', '10 to 30', '30 to 100', 'More than 100'], values: [5, 15, 50, 100] },
+    { key: 'value', ask: 'What is a typical sale or order worth?',
+      answers: ['Under ₦10,000', '₦10,000 to ₦50,000', '₦50,000 to ₦200,000', 'More than ₦200,000'], values: [5000, 20000, 80000, 250000] },
+  ];
+  const DEMOS = {
+    tracker: { name: 'Order tracker', url: 'https://drive.google.com/file/d/1D87j0LOsYwtid9e7FTBmpIcC1rNOBbw9/view',
+      text: 'Every order logged with its stage and balance. Customers are told by message when their order moves or is ready, and the owner gets a short summary each evening.' },
+    intake: { name: 'Lead intake', url: 'https://drive.google.com/file/d/1HFiNDfdTGDnmzhZedxMkSgUPHCjV66_D/view',
+      text: 'Enquiries land in one place, get checked and sorted, and the right person is told straight away, so nobody who asked about a price is forgotten.' },
+  };
+  const LEAKS = {
+    orders: { title: 'Orders slipping through the chat', demo: 'tracker',
+      finding: 'orders stay in the chat, so some are easy to miss or mix up',
+      cost: 'When orders live in chats, some get missed, mixed up or delivered late, and you only find out when a customer complains.',
+      fix: 'Every order goes into one list the moment it arrives, with its status, so you and your team can see what is pending, paid and delivered.',
+      week: 'Pick one place as your order list (a notebook page or a pinned chat) and write every order there before you reply "noted".' },
+    owed: { title: 'Money owed that nobody is tracking', demo: 'tracker',
+      finding: 'money owed is pieced together from chats and alerts, so some of it is never collected',
+      cost: 'When balances are spread across chats and bank alerts, some never get collected, and adding them up takes hours.',
+      fix: 'One sheet shows who owes what and since when, updated as payments come in, with the total at the top.',
+      week: 'List every customer who owes you money, with the amount and the date they promised. The total often surprises people.' },
+    reminders: { title: 'Balances that wait for the customer to remember', demo: 'tracker',
+      finding: 'balances wait for customers to remember, so payments arrive late',
+      cost: 'Most late payers are not refusing. They forgot. Without a reminder on the due date, payment slips week by week.',
+      fix: 'A polite reminder goes out on the due date by itself, with the amount and how to pay, and you get a summary of who has paid.',
+      week: 'Write one friendly reminder and save it as a WhatsApp Business quick reply, so sending it takes two taps.' },
+    enquiries: { title: 'Enquiries that go quiet and stay quiet', demo: 'intake',
+      finding: 'people who ask for a price and go quiet do not get a follow-up',
+      cost: 'People who ask for a price are your warmest buyers. Many just got busy. Without a follow-up, they buy from whoever messages them next.',
+      fix: 'Every enquiry is logged and a follow-up is set for a fixed day, so nobody falls through the cracks.',
+      week: 'Go back through last week\'s chats and message everyone who asked for a price and went quiet. One line is enough.' },
+    repeat: { title: 'Past customers who never hear from you again', demo: '',
+      finding: 'past customers rarely hear from you again',
+      cost: 'Selling to someone who already trusts you is easier than finding a new buyer, but only if you stay in touch.',
+      fix: 'A simple customer list with what each person bought and when, and timed messages for renewals, new stock or the next service.',
+      week: 'Create a WhatsApp Business label called "Past customers" and tag everyone who has bought from you.' },
+    time: { title: 'Your week going on copying and counting', demo: 'tracker',
+      finding: 'a lot of your week goes on copying and counting by hand',
+      cost: 'Hours spent typing, totalling and checking are hours not spent selling or serving customers, and copying by hand brings mistakes.',
+      fix: 'The repeat jobs (copying orders, totalling sales, checking who paid) run by themselves, and you get one summary each evening.',
+      week: 'Note every task you repeat this week. The ones you do more than 3 times are the first to hand over to a system.' },
+  };
+  // ====================
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  const ALL = QUESTIONS.concat(SIZE);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  // Form answers (labels) -> compact data: n name, b business, a one digit per question ('-' = none), d yyyymmdd.
+  function fromForm(f, today) {
+    f = f || {};
+    const a = ALL.map(q => { const i = q.answers.indexOf(String(f[q.key] || '').trim()); return i < 0 ? '-' : String(i); }).join('');
+    const t = today || new Date();
+    const d = `${t.getUTCFullYear()}${String(t.getUTCMonth() + 1).padStart(2, '0')}${String(t.getUTCDate()).padStart(2, '0')}`;
+    return { n: clean(f.name, 40), b: clean(f.business, 80), a, d };
+  }
+  const toHash = x => `a=${x.a}&d=${x.d}&n=${encodeURIComponent(x.n)}&b=${encodeURIComponent(x.b)}`;
+  function fromHash(h) {
+    const out = {};
+    for (const part of String(h || '').replace(/^#/, '').split('&')) {
+      const i = part.indexOf('='); if (i < 1) continue;
+      let v = part.slice(i + 1); try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) { v = ''; }
+      out[part.slice(0, i)] = v;
+    }
+    if (!new RegExp(`^[0-9-]{${ALL.length}}$`).test(out.a || '')) return null;
+    return { a: out.a, d: /^\d{8}$/.test(out.d || '') ? out.d : '', n: clean(out.n, 40), b: clean(out.b, 80) || 'Your business' };
+  }
+
+  const roundNice = v => { if (v <= 0) return 0; const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+  function naira(v) {
+    v = roundNice(v);
+    if (v >= 1e6) return '₦' + (v / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' million';
+    return '₦' + v.toLocaleString('en-US');
+  }
+  const prettyDate = d => d ? `${Number(d.slice(6, 8))} ${MONTHS[Number(d.slice(4, 6)) - 1] || ''} ${d.slice(0, 4)}` : '';
+  const firstName = n => clean(n, 40).split(' ')[0] || '';
+
+  function analyse(x) {
+    const digit = i => { const c = x.a.charAt(i); return /\d/.test(c) ? Number(c) : -1; };
+    const areas = QUESTIONS.map((q, i) => {
+      const k = digit(i); const ok = k >= 0 && k < q.answers.length;
+      return { key: q.key, area: q.area, ask: q.ask, answer: ok ? q.answers[k] : '', points: ok ? k : 0, order: i };
+    });
+    const score = areas.reduce((s, r) => s + r.points, 0);
+    const leaking = areas.filter(r => r.points > 0).sort((p, q) => q.points - p.points || p.order - q.order);
+    const band = score <= 2 ? 'good' : score <= 6 ? 'watch' : 'leak';
+    const size = SIZE.map((q, j) => { const k = digit(QUESTIONS.length + j); return k >= 0 && k < q.values.length ? q.values[k] : 0; });
+    const monthly = size[0] * size[1] * 4.3;
+    return {
+      areas, score, max: QUESTIONS.length * 2, band, top: leaking.slice(0, 2).map(r => r.key), leaking,
+      monthly, atRisk: leaking.length && monthly ? monthly * SLIP : 0,
+      demo: leaking.length ? DEMOS[LEAKS[leaking[0].key].demo] || null : null,
+    };
+  }
+  const BAND = { good: 'Well run', watch: 'Some money leaking', leak: 'Leaking in several places' };
+  const PILL = ['Fine', 'Watch', 'Leaking'];
+
+  function gauge(r) {
+    const pct = Math.max(2, Math.round(r.score / r.max * 100));
+    return `<svg class="lr-gauge" viewBox="0 0 200 116" role="img" aria-label="Leak score ${r.score} of ${r.max}">
+      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#EEF0F5" stroke-width="18" stroke-linecap="round"/>
+      <path class="lr-arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100"/>
+      <text x="100" y="88" text-anchor="middle" class="lr-gnum">${r.score}<tspan class="lr-gmax" dx="2">/${r.max}</tspan></text>
+      <text x="100" y="110" text-anchor="middle" class="lr-glabel">leak score</text></svg>`;
+  }
+
+  // The report. opts.fresh: just after the form (shows the save-your-link box); opts.link: the report link; opts.print: show "Save as PDF".
+  function renderReport(x, opts) {
+    opts = opts || {};
+    const r = analyse(x);
+    const biz = esc(x.b || 'Your business');
+    const who = firstName(x.n);
+    const waText = encodeURIComponent(`Hi Foryn, I did the money leak check for ${x.b || 'my business'} and I'd like to talk.`);
+    const rows = r.areas.map(a => `
+        <li class="lr-area lr-p${a.points}">
+          <div class="lr-area-main"><b>${esc(a.area)}</b>${a.answer ? `<span>You said: “${esc(a.answer)}”</span>` : ''}</div>
+          <em class="lr-pill">${PILL[a.points]}</em>
+        </li>`).join('');
+    const leaks = r.top.map((k, i) => { const L = LEAKS[k]; const a = r.areas.find(z => z.key === k); return `
+        <article class="lr-leak">
+          <div class="lr-leak-head"><span class="lr-num">${i + 1}</span><h3>${esc(L.title)}</h3></div>
+          <p class="lr-quote">You said: “${esc(a.answer)}”</p>
+          <h4>What it costs you</h4><p>${esc(L.cost)}</p>
+          <h4>What fixing it looks like</h4><p>${esc(L.fix)}</p>
+        </article>`; }).join('');
+    const plan = r.leaking.slice(0, 4).map((a, i) => `
+        <li><span class="lr-week">Week ${i + 1}</span><div><b>${esc(LEAKS[a.key].title)}</b><p>${esc(LEAKS[a.key].week)}</p></div></li>`).join('');
+    const money = r.atRisk ? `
+      <div class="lr-money">
+        <p class="lr-money-k">Your sales, roughly</p><p class="lr-money-v">${naira(r.monthly)} a month</p>
+        <p class="lr-money-k">If just ${SLIP_WORDS} slips through these leaks</p><p class="lr-money-big">about ${naira(r.atRisk)} a month</p>
+        <p class="lr-money-k">That is about ${naira(r.atRisk * 12)} a year.</p>
+      </div>` : '';
+    return `
+<main class="lr">
+  <div class="lr-brand"><span class="lr-logo">Foryn<span>.</span></span><span class="lr-tag">Money leak report</span></div>
+  ${opts.fresh && opts.link ? `<div class="lr-save"><b>Your report is ready${who ? ', ' + esc(who) : ''}.</b><span>Keep this link to come back to it or share it with your team.</span><a class="lr-btn lr-btn-light" href="${esc(opts.link)}" target="_blank" rel="noopener">Open my report link</a></div>` : ''}
+  <section class="lr-card lr-hero lr-${r.band}">
+    <p class="lr-eyebrow">Prepared for</p>
+    <h1>${biz}</h1>
+    ${x.d ? `<p class="lr-date">${prettyDate(x.d)}</p>` : ''}
+    <div class="lr-score">${gauge(r)}<div class="lr-verdict"><b>${BAND[r.band]}</b><span>${r.leaking.length ? `${r.leaking.length} of ${r.areas.length} areas need attention. Lower is better.` : 'No area needs attention right now.'}</span></div></div>
+    ${money}
+  </section>
+  <section class="lr-card">
+    <h2>Your scorecard</h2>
+    <ul class="lr-areas">${rows}
+    </ul>
+  </section>
+  ${leaks ? `<section class="lr-card"><h2>Your biggest ${r.top.length === 1 ? 'leak' : 'leaks'}</h2>${leaks}
+  </section>` : `<section class="lr-card"><h2>Keep it that way</h2><p>As a business grows, the first thing to strain is usually the follow-up: enquiries, balances and past customers. Doing this check again every few months keeps it honest.</p></section>`}
+  ${plan ? `<section class="lr-card"><h2>Your 30-day plan</h2><p class="lr-sub">One free step a week. No system needed to start.</p><ol class="lr-plan">${plan}
+    </ol></section>` : ''}
+  ${r.demo ? `<section class="lr-card lr-demo"><span class="lr-label">Demo</span><h2>See it working: ${esc(r.demo.name)}</h2><p>${esc(r.demo.text)}</p>
+    <a class="lr-btn lr-btn-outline" href="${esc(r.demo.url)}" target="_blank" rel="noopener">Watch the demo</a><p class="lr-small">A demonstration system built by Foryn, not yet used by a business.</p></section>` : ''}
+  <section class="lr-cta">
+    <h2>Want this fixed for you?</h2>
+    <p>We set up the system around how you already work, test it with you and hand it over. It starts with a free 15-minute call.</p>
+    <a class="lr-btn" href="${BOOK_LINK}" target="_blank" rel="noopener">Book a free 15-minute call</a>
+    <a class="lr-btn lr-btn-ghost" href="https://wa.me/${FORYN_WA}?text=${waText}" target="_blank" rel="noopener">Message us on WhatsApp</a>
+    ${opts.fresh ? `<p class="lr-cta-note">Miracle from Foryn will also send you one short WhatsApp message about this report. Reply STOP any time and we won't contact you again.</p>` : ''}
+  </section>
+  ${opts.print ? `<button type="button" class="lr-print" onclick="window.print()">Save as PDF</button>` : ''}
+  <p class="lr-foot">Figures are rough estimates from your answers, not an audit. Your answers are used only for this report and one message about it. To have them deleted, message Foryn on WhatsApp: ${FORYN_WA_SHOWN}.</p>
+</main>`;
+  }
+
+  // The WhatsApp reply Miracle sends himself.
+  function draftMessage(x, link) {
+    const r = analyse(x);
+    const who = firstName(x.n);
+    const hi = `${who ? who + ', ' : ''}Miracle here from Foryn. I went through your answers for ${x.b || 'your business'}.`;
+    if (!r.leaking.length) return `${hi}\n\nHonestly, the basics are well covered, which is rare. Your report is here: ${link}\n\nIf anything starts to feel slow as you grow, I'm happy to take a look with you.`;
+    const one = LEAKS[r.leaking[0].key].finding;
+    const sum = r.atRisk ? ` With your numbers, even ${SLIP_WORDS} sales slipping is about ${naira(r.atRisk)} a month.` : '';
+    return `${hi}\n\nOne thing stood out: ${one}.${sum}\n\nYour full report: ${link}\n\nWant me to show you what fixing that looks like? 15 minutes is enough.`;
+  }
+
+  return { QUESTIONS, SIZE, LEAKS, DEMOS, REPORT_URL, fromForm, toHash, fromHash, analyse, naira, renderReport, draftMessage, clean, esc, BAND };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = LeakReport;
+if (typeof window !== 'undefined') window.LeakReport = LeakReport;
+</script>
+<script>
+(function () {
+  var FALLBACK = '<main class="lr"><div class="lr-brand"><span class="lr-logo">Foryn<span>.</span></span><span class="lr-tag">Money leak report</span></div>' +
+    '<section class="lr-card lr-hero"><h1>Where is your business losing money?</h1><p>This report link is incomplete. Answer 8 quick questions and get your own report in about 2 minutes. Free, with nothing to buy.</p>' +
+    '<a class="lr-btn" href="https://miracle-n8n.duckdns.org/form/check">Take the free check</a></section></main>';
+  function draw() {
+    var x = LeakReport.fromHash(window.location.hash);
+    var app = document.getElementById('app');
+    if (x) { document.title = 'Money leak report: ' + x.b + ' · Foryn'; app.innerHTML = LeakReport.renderReport(x, { print: true }); }
+    else { document.title = 'Money leak check · Foryn'; app.innerHTML = FALLBACK; }
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', draw);
+  draw();
+})();
+</script>
+</body>
+</html>
