@@ -335,7 +335,7 @@ const LeakReport = (() => {
     if (!r.leaking.length) return `${hi}\n\nHonestly, the basics are well covered, which is rare. Your report is here: ${link}\n\nIf anything starts to feel slow as you grow, I'm happy to take a look with you.`;
     const one = LEAKS[r.leaking[0].key].finding;
     const sum = r.atRisk ? ` With your numbers, even ${SLIP_WORDS} sales slipping is about ${naira(r.atRisk)} a month.` : '';
-    return `${hi}\n\nOne thing stood out: ${one}.${sum}\n\nYour full report: ${link}\n\nWant me to show you what fixing that looks like? 15 minutes is enough.`;
+    return `${hi}\n\nYour biggest leak: ${one}.${sum}\n\nYour full report: ${link}\n\nWant me to show you what fixing that looks like? 15 minutes is enough.`;
   }
 
   return { QUESTIONS, SIZE, LEAKS, DEMOS, REPORT_URL, fromForm, toHash, fromHash, analyse, naira, renderReport, draftMessage, clean, esc, BAND };
