@@ -311,7 +311,7 @@ const LeakReport = (() => {
   </section>
   ${leaks ? `<section class="lr-card"><h2>Your biggest ${r.top.length === 1 ? 'leak' : 'leaks'}</h2>${leaks}
   </section>` : `<section class="lr-card"><h2>Keep it that way</h2><p>As a business grows, the first thing to strain is usually the follow-up: enquiries, balances and past customers. Doing this check again every few months keeps it honest.</p></section>`}
-  ${plan ? `<section class="lr-card"><h2>Your 30-day plan</h2><p class="lr-sub">One free step a week. No system needed to start.</p><ol class="lr-plan">${plan}
+  ${plan ? `<section class="lr-card"><h2>Start on your own this month</h2><p class="lr-sub">Small steps you can take yourself, at no cost. The full fix is a system we set up for you.</p><ol class="lr-plan">${plan}
     </ol></section>` : ''}
   ${r.demo ? `<section class="lr-card lr-demo"><span class="lr-label">Demo</span><h2>See it working: ${esc(r.demo.name)}</h2><p>${esc(r.demo.text)}</p>
     <a class="lr-btn lr-btn-outline" href="${esc(r.demo.url)}" target="_blank" rel="noopener">Watch the demo</a><p class="lr-small">A demonstration system built by Foryn, not yet used by a business.</p></section>` : ''}
