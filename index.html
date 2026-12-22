@@ -76,9 +76,9 @@ footer{color:var(--muted);font-size:14.5px;text-align:center;padding-block:20px 
 .viewer{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:max(56px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:rgba(0,0,40,.97)}
 .viewer:target{display:flex}
 .viewer .shade{position:absolute;inset:0}
-.viewer picture{position:relative;display:contents}.viewer img{position:relative;display:block;max-width:min(100%,900px);max-height:100%;width:auto;height:auto;border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.45)}
+.viewer picture{position:relative;display:block;line-height:0}.viewer img{display:block;width:auto;height:auto;max-width:min(calc(100vw - 32px),900px);max-height:calc(100vh - 80px);border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.45)}
 .viewer .close{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:30px;line-height:1;text-decoration:none}
-@media (max-width:600px){.viewer{align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:max(64px,env(safe-area-inset-top))}.viewer img{width:100%;max-width:100%;max-height:none}.viewer .close{background:rgba(0,0,40,.8)}}
+@media (max-width:600px){.viewer{align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:max(64px,env(safe-area-inset-top))}.viewer picture{width:100%}.viewer img{width:100%;max-width:100%;max-height:none}.viewer .close{background:rgba(0,0,40,.8)}}
 .viewer .close:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 </style>
 </head>
@@ -211,7 +211,7 @@ footer{color:var(--muted);font-size:14.5px;text-align:center;padding-block:20px 
 <footer>Foryn · Lagos, Nigeria</footer>
 <div class="viewer" id="reminders-messages" role="dialog" aria-label="Payment reminders demo: the messages">
   <a class="shade" href="#demos" aria-label="Close"></a>
-  <picture><source media="(max-width:600px)" srcset="https://forynhq.github.io/demos/payment-reminders-phone.jpg" width="1080" height="3188"><img src="https://forynhq.github.io/demos/payment-reminders.jpg" alt="Demo: three instalment reminders sent to buyers, and the owner's summary of who is behind, what is due this week and what is still owed. All four sent at 20:10." width="1080" height="1143" loading="lazy"></picture>
+  <picture><source media="(max-width:600px)" srcset="https://forynhq.github.io/demos/payment-reminders-phone.jpg"><img src="https://forynhq.github.io/demos/payment-reminders.jpg" alt="Demo: three instalment reminders sent to buyers, and the owner's summary of who is behind, what is due this week and what is still owed. All four sent at 20:10." width="1080" height="1143"></picture>
   <a class="close" href="#demos" aria-label="Close">&times;</a>
 </div>
 <script>document.addEventListener('keydown',e=>{if(e.key==='Escape'&&location.hash==='#reminders-messages')location.hash='demos'})</script>
