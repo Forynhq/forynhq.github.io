@@ -62,7 +62,7 @@ h2{font-size:clamp(23px,3.6vw,29px);color:var(--navy);margin-bottom:8px}
 .how li strong{color:var(--cyan)}
 .cta{text-align:center;padding:8px 0 12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 26px;border-radius:999px;background:var(--blue);color:#fff;font-family:var(--display);font-weight:700;font-size:18px;text-decoration:none}
-.cards.three .card{display:flex;flex-direction:column}.cards.three .watch{margin-top:auto}
+.cards.three .card{display:flex;flex-direction:column}.cards.three .label{align-self:flex-start}@media (min-width:700px){.cards.three.four{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.cards.three .watch{margin-top:auto}
 .watch{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--navy)}
 .watch::after{content:" \2192";white-space:pre}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
@@ -137,8 +137,14 @@ footer{color:var(--muted);font-size:14.5px;text-align:center;padding-block:20px 
 
   <section>
     <h2>Working demos</h2>
-    <p class="intro">Built to show how a system works. Not yet used by a business. Each has a short video; happy to walk you through any of them live.</p>
-    <div class="cards three">
+    <p class="intro">Built to show how a system works. Not yet used by a business. Each has a short video or the real messages it sent; happy to walk you through any of them live.</p>
+    <div class="cards three four">
+      <article class="card">
+        <span class="label l-demo">Demo</span>
+        <h3>Payment reminders</h3>
+        <p>Buyers on a payment plan get a reminder before, on and after each due date, with the amount and balance. The owner gets one message: who is behind, what is due this week and what is still owed.</p>
+        <a class="watch" href="https://forynhq.github.io/demos/payment-reminders.jpg">See the messages</a>
+      </article>
       <article class="card">
         <span class="label l-demo">Demo</span>
         <h3>Order tracker</h3>
