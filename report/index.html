@@ -136,7 +136,7 @@ body { margin: 0; font-family: Jost, -apple-system, BlinkMacSystemFont, 'Segoe U
 // ===== Settings =====
 const LeakReport = (() => {
   const REPORT_URL = 'https://forynhq.github.io/report/';
-  const BOOK_LINK = 'https://cal.com/miracle-akintunde/book-a-call';
+  const BOOK_LINK = 'https://cal.com/foryn/call';
   const FORYN_WA = '2349064710017';                  // public Foryn WhatsApp line
   const FORYN_WA_SHOWN = '+234 906 471 0017';
   const SLIP = 0.05;                                  // the "if just 1 in 20 sales slips" in the money box
@@ -318,8 +318,8 @@ const LeakReport = (() => {
     <a class="lr-btn lr-btn-outline" href="${esc(r.demo.url)}" target="_blank" rel="noopener">Watch the demo</a><p class="lr-small">A demonstration system built by Foryn, not yet used by a business.</p></section>` : ''}
   <section class="lr-cta">
     <h2>Want this fixed for you?</h2>
-    <p>We set up the system around how you already work, test it with you and hand it over. It starts with a free 15-minute call.</p>
-    <a class="lr-btn" href="${BOOK_LINK}" target="_blank" rel="noopener">Book a free 15-minute call</a>
+    <p>We set up the system around how you already work, test it with you and hand it over. It starts with a free 30-minute call.</p>
+    <a class="lr-btn" href="${BOOK_LINK}" target="_blank" rel="noopener">Book a free 30-minute call</a>
     <a class="lr-btn lr-btn-ghost" href="https://wa.me/${FORYN_WA}?text=${waText}" target="_blank" rel="noopener">Message us on WhatsApp</a>
     ${opts.fresh ? `<p class="lr-cta-note">Miracle from Foryn will also send you one short WhatsApp message about this report. Reply STOP any time and we won't contact you again.</p>` : ''}
   </section>
@@ -336,7 +336,7 @@ const LeakReport = (() => {
     if (!r.leaking.length) return `${hi}\n\nHonestly, the basics are well covered, which is rare. Your report is here: ${link}\n\nIf anything starts to feel slow as you grow, I'm happy to take a look with you.`;
     const one = LEAKS[r.leaking[0].key].finding;
     const sum = r.atRisk ? ` With your numbers, even ${SLIP_WORDS} sales slipping is about ${naira(r.atRisk)} a month.` : '';
-    return `${hi}\n\nYour biggest leak: ${one}.${sum}\n\nYour full report: ${link}\n\nWant me to show you what fixing that looks like? 15 minutes is enough.`;
+    return `${hi}\n\nYour biggest leak: ${one}.${sum}\n\nYour full report: ${link}\n\nWant me to show you what fixing that looks like? 30 minutes is enough.`;
   }
 
   return { QUESTIONS, SIZE, LEAKS, DEMOS, REPORT_URL, fromForm, toHash, fromHash, analyse, naira, renderReport, draftMessage, clean, esc, BAND };
