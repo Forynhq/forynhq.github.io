@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A quick question · Foryn</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F5F7FB">
+<meta name="description" content="Tap, talk for a minute, done.">
+<meta property="og:site_name" content="Foryn">
+<meta property="og:title" content="A quick question · Foryn">
+<meta property="og:description" content="Tap, talk for a minute, done.">
+<meta property="og:image" content="https://forynhq.github.io/og.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Check-in record page. Foryn brand: navy text and buttons, blue as shapes, no cyan on white */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: #F5F7FB; color: #0B0B1A; font-family: Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+.ck { width: 100%; max-width: 560px; margin: 0 auto; padding: clamp(12px, 5vh, 56px) clamp(8px, 4vw, 24px) calc(28px + env(safe-area-inset-bottom)); }
+.ck-logo { padding: 0 4px 12px; font-family: 'Futura PT', 'Futura Std', Futura, Jost, Arial, sans-serif; font-weight: 700; font-size: 22px; color: #00005D; }
+.ck-logo span { color: #367BFD; }
+.ck-card { background: #FFFFFF; border: 1px solid #e3e8f4; border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 93, 0.08); padding: clamp(16px, 6vw, 36px); text-align: center; }
+.ck-count { margin: 0 0 8px; font-size: 15px; color: #5b6170; }
+h1 { margin: 0; font-family: 'Futura PT', 'Futura Std', Futura, Jost, Arial, sans-serif; font-weight: 700; font-size: clamp(20px, 6.4vw, 30px); line-height: 1.25; color: #00005D; overflow-wrap: anywhere; text-wrap: balance; }
+h1:focus { outline: none; }
+.ck-help { margin: 12px 0 0; color: #3d4250; }
+.ck-rec { display: flex; align-items: center; justify-content: center; width: clamp(88px, 30vw, 116px); aspect-ratio: 1; margin: 26px auto 10px; border: 0; border-radius: 50%; background: #367BFD; color: #FFFFFF; cursor: pointer; }
+.ck-rec svg { width: 42%; height: 42%; }
+.ck-rec.on { background: #B42318; animation: ck-pulse 1.6s ease-out infinite; }
+@keyframes ck-pulse { from { box-shadow: 0 0 0 0 rgba(180, 35, 24, .4); } to { box-shadow: 0 0 0 22px rgba(180, 35, 24, 0); } }
+.ck-label { margin: 0; font-weight: 700; color: #00005D; }
+.ck-time { font-variant-numeric: tabular-nums; }
+audio { display: block; width: 100%; margin: 24px 0 14px; }
+textarea { display: block; width: 100%; min-height: 140px; margin: 22px 0 14px; padding: 12px; border: 1px solid #8b93a7; border-radius: 12px; font: inherit; font-size: 16px; color: inherit; resize: vertical; }
+.ck-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 12px 16px; border: 2px solid #00005D; border-radius: 12px; background: #00005D; color: #FFFFFF; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.ck-btn[disabled] { opacity: .6; cursor: default; }
+.ck-btn.quiet { margin-top: 10px; background: #FFFFFF; color: #00005D; }
+.ck-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 18px; }
+.ck-link { min-height: 44px; padding: 8px 6px; border: 0; background: none; color: #00005D; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ck-bad { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: #FDECEC; color: #8A1C13; text-align: left; }
+.ck-foot { margin: 16px 6px 0; font-size: 14px; color: #5b6170; text-align: center; }
+button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid #367BFD; outline-offset: 3px; }
+@media (max-width: 260px) { .ck { padding: 6px 4px 16px; } .ck-card { padding: 12px; border-radius: 12px; } }
+@media (prefers-reduced-motion: reduce) { .ck-rec.on { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<noscript><main class="ck"><section class="ck-card"><h1>This page needs JavaScript</h1><p class="ck-help">Please open the link in your phone's browser.</p></section></main></noscript>
+<script>
+// Client check-ins: the question bank and the links. One file, used in three places.
+//  1. n8n checkIns (renderDesk) and 2. n8n saveCheckIn (checkAnswer, readTag): pasted above their own code.
+//  3. The public record page https://forynhq.github.io/check-in/ (built by tools/build_checkin_page.py).
+// A link is <page>#<client token>.<question number>. The page never shows the client's name.
+//
+// ===== Settings =====
+const CheckInBank = (() => {
+  const PAGE_URL = 'https://forynhq.github.io/check-in/';
+  // kind = what the question listens for. It is also the tag when the model can't be reached.
+  // Ask about one real event each time: "any problems?" only gets "we're fine".
+  // Changing a question here means: rebuild the page, run the tests, update both workflows.
+  const QUESTIONS = [
+    { kind: 'time', ask: 'What job took longer than it should have this week? Tell me how it went.' },
+    { kind: 'stress', ask: 'Which customer or message stressed you most recently? What happened?' },
+    { kind: 'money', ask: 'When did a job last cost you more than you planned? What caused it?' },
+    { kind: 'time', ask: 'What do you find yourself typing, counting or checking again and again?' },
+    { kind: 'money', ask: 'Think of the last person who paid late. How did you get the money?' },
+    { kind: 'stress', ask: 'When you\'re busy, what do you worry about forgetting? Has it happened?' },
+    { kind: 'money', ask: 'Tell me about the last person who asked for a price and didn\'t buy. What happened after you sent it?' },
+    { kind: 'money', ask: 'What did you last redo, replace or give away at your own cost?' },
+  ];
+  // ====================
+  const link = (token, n) => `${PAGE_URL}#${token}.${n}`;
+  function fromHash(h) {
+    const m = String(h || '').replace(/^#/, '').match(/^([0-9a-f]{16})\.([1-9]\d?)$/);
+    const n = m ? Number(m[2]) : 0;
+    return m && n <= QUESTIONS.length ? { token: m[1], n, ask: QUESTIONS[n - 1].ask } : null;
+  }
+  return { PAGE_URL, QUESTIONS, link, fromHash };
+})();
+if (typeof module !== 'undefined') module.exports = CheckInBank;
+</script>
+<script>
+// Check-in record page (public: https://forynhq.github.io/check-in/). Runs in the client's browser,
+// below checkInBank.js. The client records up to 3 minutes, listens back, then sends. They can also
+// type or skip. Nothing leaves the phone until they tap Send. Answers go to n8n saveCheckIn.
+//
+// ===== Settings =====
+var SEND_TO = window.CHECKIN_SEND_TO || 'https://miracle-n8n.duckdns.org/webhook/check-in';
+var MAX_SECONDS = 180, MIN_SECONDS = 2, SEND_TIMEOUT_MS = 60000;
+var WHATSAPP = 'https://wa.me/2349064710017';      // public Foryn WhatsApp line
+// ====================
+(function () {
+  var app = document.getElementById('app'), q = null, rec = null, stream = null, chunks = [], timer = 0, began = 0, answer = null, sending = false;
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+  function clock(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function on(id, fn) { var e = document.getElementById(id); if (e) e.addEventListener('click', fn); }
+  function draw(inner, foot) {
+    app.innerHTML = '<main class="ck"><div class="ck-logo">Foryn<span>.</span></div><section class="ck-card">' + inner + '</section>' + (foot ? '<p class="ck-foot">' + foot + '</p>' : '') + '</main>';
+  }
+  function head() { return '<p class="ck-count">Question ' + q.n + ' of ' + CheckInBank.QUESTIONS.length + '</p><h1 tabindex="-1">' + q.ask + '</h1>'; }
+  var FOOT = 'Your answer comes to Foryn only. We use a service called Groq to turn recordings into text and sort the answers. We delete the recording the same day, unless that step fails and we need to listen to it.';
+  function bad(m) { return m ? '<p class="ck-bad" role="alert">' + m + '</p>' : ''; }
+  function release() { clearInterval(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+
+  function start(message) {
+    release(); answer = null;
+    draw(head() + '<p class="ck-help">Just talk. A minute is enough.</p>' + bad(message) +
+      '<button class="ck-rec" id="rec" aria-label="Start recording">' + MIC + '</button><p class="ck-label">Tap to record</p>' +
+      '<div class="ck-links"><button class="ck-link" id="type">Type it instead</button><button class="ck-link" id="skip">Skip this one</button></div>', FOOT);
+    on('rec', record); on('type', function () { write(''); }); on('skip', function () { answer = { kind: 'skip' }; send(); });
+  }
+  function record() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) return write('This browser can\'t record. You can type your answer, or <a href="' + WHATSAPP + '">send us a voice note on WhatsApp</a>.');
+    document.getElementById('rec').disabled = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+      stream = s; chunks = [];
+      var type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(function (t) { return MediaRecorder.isTypeSupported(t); });
+      rec = new MediaRecorder(s, type ? { mimeType: type, audioBitsPerSecond: 48000 } : {});
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        var seconds = Math.round((Date.now() - began) / 1000), blob = new Blob(chunks, { type: rec.mimeType || type || 'audio/mp4' });
+        release();
+        if (seconds < MIN_SECONDS || !blob.size) return start('That was too short to hear. Tap the button and try again.');
+        answer = { kind: 'voice', blob: blob, seconds: Math.min(seconds, MAX_SECONDS) }; review();
+      };
+      rec.start(1000); began = Date.now();
+      draw(head() + '<button class="ck-rec on" id="stop" aria-label="Stop recording">' + STOP + '</button><p class="ck-label">Recording <span class="ck-time" id="t">0:00</span></p><p class="ck-help">Tap to stop. You can listen before you send.</p>');
+      on('stop', stop); document.getElementById('stop').focus();
+      timer = setInterval(function () {
+        var s = Math.floor((Date.now() - began) / 1000), t = document.getElementById('t'); if (t) t.textContent = clock(s);
+        if (s >= MAX_SECONDS) stop();
+      }, 250);
+    }).catch(function () {
+      release(); write('Your phone didn\'t let this page use the microphone. You can type your answer, or <a href="' + WHATSAPP + '">send us a voice note on WhatsApp</a>.');
+    });
+  }
+  function stop() { clearInterval(timer); if (rec && rec.state !== 'inactive') rec.stop(); }
+  function review(message) {
+    draw(head() + '<audio controls src="' + (answer.url || (answer.url = URL.createObjectURL(answer.blob))) + '"></audio>' + bad(message) +
+      '<button class="ck-btn" id="send">Send my answer</button><button class="ck-btn quiet" id="again">Record again</button>', FOOT);
+    on('send', send); on('again', function () { start(); });
+  }
+  function write(message, kept) {
+    release();
+    draw('<p class="ck-count">Question ' + q.n + ' of ' + CheckInBank.QUESTIONS.length + '</p><h1 id="ask">' + q.ask + '</h1>' + bad(message) +
+      '<textarea id="text" maxlength="4000" aria-labelledby="ask" placeholder="Type it the way you\'d say it"></textarea><button class="ck-btn" id="send">Send my answer</button>' +
+      '<div class="ck-links"><button class="ck-link" id="back">Record instead</button><button class="ck-link" id="skip">Skip this one</button></div>', 'Your answer comes to Foryn only. We use a service called Groq to sort the answers.');
+    var box = document.getElementById('text'); box.value = kept || '';
+    on('back', function () { start(); }); on('skip', function () { answer = { kind: 'skip' }; send(); });
+    on('send', function () { var v = box.value.trim(); if (v.length < 2) { box.focus(); return; } answer = { kind: 'text', text: v }; send(); });
+  }
+  function send() {
+    if (sending) return; sending = true;
+    [].forEach.call(document.querySelectorAll('button'), function (b) { b.disabled = true; });
+    var btn = document.getElementById('send'); if (btn) btn.textContent = 'Sending…';
+    var f = new FormData(); f.append('token', q.token); f.append('n', q.n); f.append('kind', answer.kind);
+    if (answer.kind === 'text') f.append('text', answer.text);
+    if (answer.kind === 'voice') { f.append('seconds', answer.seconds); f.append('audio', answer.blob, 'answer'); }
+    var stopper = new AbortController(), late = setTimeout(function () { stopper.abort(); }, SEND_TIMEOUT_MS);
+    fetch(SEND_TO, { method: 'POST', body: f, signal: stopper.signal }).then(function (r) {
+      if (r.ok) return done();
+      if (r.status === 404 || r.status === 410) return closed();
+      throw new Error(r.status);
+    }).catch(function () { failed('Not sent yet. Your answer is still here. Check your connection and tap Send again.'); })
+      .finally(function () { clearTimeout(late); sending = false; });
+  }
+  function failed(m) { if (answer.kind === 'voice') review(m); else if (answer.kind === 'text') write(m, answer.text); else start('That didn\'t go through. Check your connection and try again.'); }
+  function done() {
+    var skipped = answer.kind === 'skip'; answer = null;
+    draw('<h1 tabindex="-1" id="end">' + (skipped ? 'No problem, skipped' : 'Got it, thank you') + '</h1><p class="ck-help">' + (skipped ? 'You can close this page.' : 'That\'s everything for now. You can close this page.') + '</p>');
+    document.getElementById('end').focus();
+  }
+  function closed() { answer = null; draw('<h1>This question is closed</h1><p class="ck-help">Want to tell us something? <a href="' + WHATSAPP + '">Message us on WhatsApp</a>.</p>'); }
+  function open() {
+    release(); q = CheckInBank.fromHash(location.hash);
+    if (q) start(); else draw('<h1>This link is incomplete</h1><p class="ck-help">Open it again from the message we sent you, or <a href="' + WHATSAPP + '">message us on WhatsApp</a>.</p>');
+  }
+  window.addEventListener('beforeunload', function (e) { if (answer && answer.kind !== 'skip') { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('hashchange', open); open();
+})();
+</script>
+</body>
+</html>
