@@ -18,6 +18,7 @@
   - page.json holds the guide, scrambled. locks/1.json, 2.json, ... hold the locks. The highest number is the one in use.
   - The password is only ever used inside the visitor's own browser. It is never sent or saved anywhere.
   - Changing the password makes a new lock file. Only someone who can write to this GitHub repository can save it.
+  - "Keep me signed in" stores a key on that device only, never the password. The key can't be read out, and it stops working when the password changes.
   - The guide is scrambled with the public half of the newest lock (tools/lock-guide.js), so updating it needs no password.
 -->
 <style>
@@ -58,6 +59,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#00
    <label for="pw">Password</label>
    <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
    <label class="show"><input type="checkbox" data-show="pw">Show password</label>
+   <label class="show"><input type="checkbox" id="stay" checked>Keep me signed in on this device</label>
    <button class="go">Open the guide</button>
    <p class="msg" role="alert"></p>
    <button type="button" class="link" data-go="change">Change the password</button>
@@ -140,8 +142,9 @@ async function makeLock(pw, n, keep) {
   const box = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode('lock ' + n) }, key, te.encode(JSON.stringify(keys)));
   return { v: 1, n, pub: b64(await crypto.subtle.exportKey('raw', pair.publicKey)), rounds: ROUNDS, salt: b64(salt), iv: b64(iv), box: b64(box) };
 }
-async function openLock(lock, pw) {          // wrong password: throws
-  const key = await pwKey(pw, un64(lock.salt), lock.rounds);
+const lockKey = (lock, pw) => pwKey(pw, un64(lock.salt), lock.rounds);
+async function openLock(lock, pw, key) {     // wrong password or old key: throws
+  key = key || await lockKey(lock, pw);
   const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(lock.iv), additionalData: te.encode('lock ' + lock.n) }, key, un64(lock.box));
   return JSON.parse(td.decode(out));
 }
@@ -175,6 +178,21 @@ function strong() {                          // 20 characters, no look-alikes
 {
 const REPO = 'https://github.com/forynhq/forynhq.github.io';
 const $ = id => document.getElementById(id);
+// Staying signed in: the key sits in this browser's own storage. If storage is off, the page just asks again.
+function store(mode, work) {
+  return new Promise((ok, no) => {
+    const o = indexedDB.open('foryn-guide', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('k');
+    o.onerror = () => no(o.error);
+    o.onsuccess = () => { const t = o.result.transaction('k', mode), q = work(t.objectStore('k')); t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { o.result.close(); no(t.error); }; };
+  });
+}
+const remember = key => store('readwrite', s => s.put(key, 'key')).catch(() => {});
+const forget = () => store('readwrite', s => s.delete('key')).catch(() => {});
+const remembered = () => store('readonly', s => s.get('key')).catch(() => null);
+// Added under the guide, so these two are always in reach
+const BAR = '<nav aria-label="This page" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;padding:12px 16px calc(20px + env(safe-area-inset-bottom));background:#00005D;font:500 16px/1.4 Jost,system-ui,sans-serif">'
+  + ['change">Change the password', 'signout">Sign out on this device'].map(x => '<a style="display:inline-flex;align-items:center;min-height:44px;color:#fff;text-decoration:underline;text-underline-offset:3px" href="?' + x + '</a>').join('') + '</nav>';
 let lock = null, page = null, broken = false, made = null, forgot = false;
 
 async function get(path) {                   // null when the file doesn't exist; a network fault throws
@@ -209,13 +227,26 @@ function setup() {
   $('oldBox').hidden = true; $('back').hidden = true; show('change');
 }
 
-$('open').onsubmit = e => { e.preventDefault(); busy(e.target, async () => {
+function read(html) {
+  document.open(); document.write(html + BAR); document.close(); scrollTo(0, 0);
+}
+async function signedIn() {                  // opens the guide with the stored key, or says no
+  const key = await remembered();
+  if (!key || !page) return false;
   let keys;
-  try { keys = await openLock(lock, $('pw').value); } catch { say(e.target, "That password isn't right. Check capital letters and try again."); $('pw').select(); return; }
+  try { keys = await openLock(lock, null, key); } catch { await forget(); return false; }
+  if (!keys[page.lock]) return false;
+  try { read(await openPage(page, keys)); return true; } catch { return false; }
+}
+
+$('open').onsubmit = e => { e.preventDefault(); busy(e.target, async () => {
+  let keys, key;
+  try { key = await lockKey(lock, $('pw').value); keys = await openLock(lock, null, key); } catch { say(e.target, "That password isn't right. Check capital letters and try again."); $('pw').select(); return; }
   if (!page || !keys[page.lock]) return note('Almost ready', 'Your password is right. The guide opens after its next update: ask for "update the guide page".', true);
   let html;
   try { html = await openPage(page, keys); } catch { return say(e.target, 'The password is right, but the guide file is damaged. Ask for "update the guide page".'); }
-  document.open(); document.write(html); document.close(); scrollTo(0, 0);
+  await ($('stay').checked ? remember(key) : forget());
+  read(html);
 }); };
 
 $('change').onsubmit = e => { e.preventDefault(); busy(e.target, async () => {
@@ -253,9 +284,16 @@ document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => {
   forgot = false; $('oldBox').hidden = false; $('forgotNote').hidden = true; show(b.dataset.go);
 }; });
 
-load().then(n => {
+const want = location.search.slice(1);
+load().then(async n => {
+  if (want) history.replaceState(null, '', location.pathname);
+  if (want === 'signout') await forget();
   if (broken) return note('This page needs a repair', 'The newest lock file is damaged. The owner can delete it on GitHub, in guide/locks, and change the password again.');
-  n ? show('open', false) : setup();
+  if (!n) return setup();
+  if (want === 'change') return show('change');
+  if (await signedIn()) return;
+  show('open', false);
+  if (want === 'signout') say($('open'), "You're signed out on this device.");
 }).catch(() => note("Couldn't load", 'Check your connection, then reload this page.'));
 }
 </script>
