@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Private guide · Foryn</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F5F7FB">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  Private guide, locked with a password. Built by: Miracle Akintunde, Business Technology & Automation Specialist
+
+  How it works
+  - page.json holds the guide, scrambled. locks/1.json, 2.json, ... hold the locks. The highest number is the one in use.
+  - The password is only ever used inside the visitor's own browser. It is never sent or saved anywhere.
+  - Changing the password makes a new lock file. Only someone who can write to this GitHub repository can save it.
+  - The guide is scrambled with the public half of the newest lock (tools/lock-guide.js), so updating it needs no password.
+-->
+<style>
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:#F5F7FB;color:#0B0B1A;font:400 17px/1.5 Jost,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:break-word}
+main{width:100%;max-width:480px;margin:0 auto;padding:clamp(12px,8vh,88px) clamp(8px,4vw,24px) calc(28px + env(safe-area-inset-bottom))}
+.logo{padding:0 4px 12px;font-weight:700;font-size:22px;color:#00005D}.logo span{color:#367BFD}
+.card{background:#fff;border:1px solid #e3e8f4;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,93,.08);padding:clamp(14px,6vw,32px)}
+h1{margin:0 0 8px;font-weight:700;font-size:clamp(22px,6.4vw,30px);line-height:1.2;color:#00005D;text-wrap:balance}
+h1:focus{outline:none}
+p{margin:0 0 14px;color:#3d4250}
+label{display:block;font-weight:500;margin:14px 0 4px}
+input[type=password],input[type=text]{display:block;width:100%;min-height:50px;padding:10px 12px;font:inherit;color:#0B0B1A;background:#fff;border:1.5px solid #7d86a3;border-radius:10px}
+input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #367BFD;outline-offset:2px}
+.show{display:flex;align-items:center;gap:10px;min-height:44px;margin:4px 0 0;font-weight:400;cursor:pointer}
+.show input{width:20px;height:20px;flex:none;margin:0;accent-color:#00005D}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:14px;padding:8px 14px;font:inherit;font-weight:700;text-align:center;text-decoration:none;color:#fff;background:#00005D;border:0;border-radius:10px;cursor:pointer}
+.go:hover{background:#1a1a80}.go[disabled]{opacity:.65;cursor:default}
+.go.two{background:#fff;color:#00005D;border:1.5px solid #00005D}.go.two:hover{background:#eef3ff}
+.link{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;padding:0;font:inherit;color:#00005D;background:none;border:0;text-decoration:underline;text-underline-offset:3px;text-align:left;cursor:pointer}
+.msg{margin:12px 0 0;font-weight:500;color:#a3123a}.msg:empty{display:none}.msg.ok{color:#0B5A34}
+ol{margin:0 0 14px;padding-left:1.3em;color:#0B0B1A}li{margin-bottom:8px}
+textarea{display:block;width:100%;height:96px;padding:10px;font:16px/1.4 ui-monospace,Menlo,monospace;color:#0B0B1A;border:1.5px solid #7d86a3;border-radius:10px;resize:vertical}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#00005D;text-decoration:underline;text-underline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <div class="logo">Foryn<span>.</span></div>
+ <div class="card">
+
+  <form id="open" hidden>
+   <h1 tabindex="-1">Private guide</h1>
+   <p>Type the password to read it.</p>
+   <input type="text" name="username" value="foryn-guide" autocomplete="username" hidden>
+   <label for="pw">Password</label>
+   <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+   <label class="show"><input type="checkbox" data-show="pw">Show password</label>
+   <button class="go">Open the guide</button>
+   <p class="msg" role="alert"></p>
+   <button type="button" class="link" data-go="change">Change the password</button>
+  </form>
+
+  <form id="change" hidden>
+   <h1 tabindex="-1">Change the password</h1>
+   <p>Only the owner can finish this: the last step needs the owner's GitHub sign-in.</p>
+   <input type="text" name="username" value="foryn-guide" autocomplete="username" hidden>
+   <div id="oldBox">
+    <label for="old">Password now</label>
+    <input id="old" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <button type="button" class="link" data-go="forgot">I forgot it</button>
+   </div>
+   <p id="forgotNote" hidden>You can still set a new password. The guide will open with it after the next update, so ask for "update the guide page" afterwards.</p>
+   <label for="new1">New password, at least 14 characters</label>
+   <input id="new1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+   <label for="new2">New password again</label>
+   <input id="new2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+   <label class="show"><input type="checkbox" data-show="old new1 new2">Show passwords</label>
+   <button type="button" class="link" id="make">Make a strong one for me</button>
+   <button class="go">Continue</button>
+   <p class="msg" role="alert"></p>
+   <button type="button" class="link" id="back" data-go="open">Back</button>
+  </form>
+
+  <div id="save" hidden>
+   <h1 tabindex="-1">One last step</h1>
+   <ol>
+    <li><b>Save the new password</b> in your password manager now. Nobody can get it back for you.</li>
+    <li>Tap the button. GitHub opens with everything filled in.</li>
+    <li>On GitHub, tap <b>Commit changes</b>, then <b>Commit changes</b> again.</li>
+   </ol>
+   <a class="go" id="gh" target="_blank" rel="noopener noreferrer">Finish on GitHub</a>
+   <p class="msg" id="saveMsg" role="status"></p>
+   <button type="button" class="go two" id="check">I've done it, check</button>
+   <details>
+    <summary>GitHub opened empty, or in its app?</summary>
+    <p>Hold the button and choose to open it in your browser. Or make a new file yourself, named <b id="fname"></b>, and paste this in:</p>
+    <label for="lockText">Lock file (safe to copy, it doesn't show your password)</label>
+    <textarea id="lockText" readonly></textarea>
+    <button type="button" class="go two" id="copy">Copy</button>
+   </details>
+  </div>
+
+  <div id="note" hidden>
+   <h1 tabindex="-1"></h1>
+   <p></p>
+   <button type="button" class="link" data-go="open">Try the password again</button>
+  </div>
+
+  <p id="wait" style="margin:0">Loading…</p>
+  <noscript><p>This page needs JavaScript to open the guide.</p></noscript>
+ </div>
+</main>
+<script>
+/* ---- locks (also used by tools/lock-guide.js) ---- */
+const ROUNDS = 600000;                       // makes each password guess slow
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s); };
+const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const EC = { name: 'ECDH', namedCurve: 'P-256' };
+const tidy = pw => pw.normalize('NFKC').trim();
+
+async function pwKey(pw, salt, rounds) {
+  const base = await crypto.subtle.importKey('raw', te.encode(tidy(pw)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function pageKey(priv, pub, epk) {
+  const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, priv, 256);
+  const base = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: epk, info: te.encode('foryn-guide-page-1') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+// keys: { "<lock number>": secret half }. The new lock keeps the key that opens the page as it is now.
+async function makeLock(pw, n, keep) {
+  const pair = await crypto.subtle.generateKey(EC, true, ['deriveBits']);
+  const keys = { ...(keep || {}), [n]: b64(await crypto.subtle.exportKey('pkcs8', pair.privateKey)) };
+  const salt = rnd(16), iv = rnd(12), key = await pwKey(pw, salt, ROUNDS);
+  const box = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode('lock ' + n) }, key, te.encode(JSON.stringify(keys)));
+  return { v: 1, n, pub: b64(await crypto.subtle.exportKey('raw', pair.publicKey)), rounds: ROUNDS, salt: b64(salt), iv: b64(iv), box: b64(box) };
+}
+async function openLock(lock, pw) {          // wrong password: throws
+  const key = await pwKey(pw, un64(lock.salt), lock.rounds);
+  const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(lock.iv), additionalData: te.encode('lock ' + lock.n) }, key, un64(lock.box));
+  return JSON.parse(td.decode(out));
+}
+async function sealPage(html, lock) {        // needs no password
+  const pub = await crypto.subtle.importKey('raw', un64(lock.pub), EC, false, []);
+  const pair = await crypto.subtle.generateKey(EC, true, ['deriveBits']);
+  const epk = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)), iv = rnd(12);
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode('page ' + lock.n) }, await pageKey(pair.privateKey, pub, epk), te.encode(html));
+  return { v: 1, lock: lock.n, epk: b64(epk), iv: b64(iv), data: b64(data) };
+}
+async function openPage(page, keys) {
+  const priv = await crypto.subtle.importKey('pkcs8', un64(keys[page.lock]), EC, false, ['deriveBits']);
+  const epk = un64(page.epk), pub = await crypto.subtle.importKey('raw', epk, EC, false, []);
+  return td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(page.iv), additionalData: te.encode('page ' + page.lock) }, await pageKey(priv, pub, epk), un64(page.data)));
+}
+const goodLock = (l, n) => !!l && l.v === 1 && l.n === n && l.rounds >= 100000 && ['pub', 'salt', 'iv', 'box'].every(k => typeof l[k] === 'string');
+function weak(pw) {
+  pw = tidy(pw);
+  if ([...pw].length < 14) return 'Use at least 14 characters.';
+  if (new Set(pw.toLowerCase()).size < 7) return 'That one is too easy to guess. Mix more letters and numbers.';
+  return '';
+}
+function strong() {                          // 20 characters, no look-alikes
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = '';
+  while (s.length < 20) for (const x of rnd(32)) if (x < 248 && s.length < 20) s += abc[x % 31];
+  return s.match(/.{5}/g).join('-');
+}
+/* ---- end of locks ---- */
+</script>
+<script>
+{
+const REPO = 'https://github.com/forynhq/forynhq.github.io';
+const $ = id => document.getElementById(id);
+let lock = null, page = null, broken = false, made = null, forgot = false;
+
+async function get(path) {                   // null when the file doesn't exist; a network fault throws
+  const r = await fetch(path + '?t=' + Date.now(), { cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('load');
+  return r.text();
+}
+async function load() {
+  let n = 0, last = null;
+  for (;;) { const t = await get('locks/' + (n + 1) + '.json'); if (t === null) break; n++; last = t; }
+  try { lock = last ? JSON.parse(last) : null; } catch { lock = null; }
+  broken = n > 0 && !goodLock(lock, n);      // never fall back to an older lock: its password was replaced
+  const p = await get('page.json');
+  page = p ? JSON.parse(p) : null;
+  return n;
+}
+function show(id, focus = true) {
+  for (const x of ['open', 'change', 'save', 'note', 'wait']) $(x).hidden = x !== id;
+  document.querySelectorAll('.msg').forEach(m => { m.textContent = ''; m.classList.remove('ok'); });
+  if (focus) $(id).querySelector('h1')?.focus();
+}
+function note(title, text, again) { $('note').querySelector('h1').textContent = title; $('note').querySelector('p').textContent = text; $('note').querySelector('button').hidden = !again; show('note'); }
+const say = (form, text) => { form.querySelector('.msg').textContent = text; };
+async function busy(form, work) {
+  const b = form.querySelector('.go'), was = b.textContent;
+  b.disabled = true; b.textContent = 'One moment…'; say(form, '');
+  try { await work(); } finally { b.disabled = false; b.textContent = was; }
+}
+function setup() {
+  $('change').querySelector('h1').textContent = 'Set the password';
+  $('oldBox').hidden = true; $('back').hidden = true; show('change');
+}
+
+$('open').onsubmit = e => { e.preventDefault(); busy(e.target, async () => {
+  let keys;
+  try { keys = await openLock(lock, $('pw').value); } catch { say(e.target, "That password isn't right. Check capital letters and try again."); $('pw').select(); return; }
+  if (!page || !keys[page.lock]) return note('Almost ready', 'Your password is right. The guide opens after its next update: ask for "update the guide page".', true);
+  let html;
+  try { html = await openPage(page, keys); } catch { return say(e.target, 'The password is right, but the guide file is damaged. Ask for "update the guide page".'); }
+  document.open(); document.write(html); document.close(); scrollTo(0, 0);
+}); };
+
+$('change').onsubmit = e => { e.preventDefault(); busy(e.target, async () => {
+  const w = weak($('new1').value);
+  if (w) return say(e.target, w);
+  if (tidy($('new1').value) !== tidy($('new2').value)) return say(e.target, "The two new passwords don't match.");
+  let keep = {};
+  if (lock && !forgot) {
+    try { const k = await openLock(lock, $('old').value); if (page && k[page.lock]) keep = { [page.lock]: k[page.lock] }; }
+    catch { return say(e.target, "The password you use now isn't right."); }
+    if (tidy($('old').value) === tidy($('new1').value)) return say(e.target, 'The new password is the same as the old one.');
+  }
+  const n = (await load()) + 1;
+  made = await makeLock($('new1').value, n, keep);
+  const text = JSON.stringify(made), name = 'guide/locks/' + n + '.json';
+  $('gh').href = REPO + '/new/main?filename=' + encodeURIComponent(name) + '&value=' + encodeURIComponent(text);
+  $('lockText').value = text; $('fname').textContent = name;
+  show('save');
+}).catch(() => say(e.target, "Couldn't reach the page's files. Check your connection and try again.")); };
+
+$('check').onclick = async () => {
+  const m = $('saveMsg'); m.classList.remove('ok'); m.textContent = 'Checking…';
+  try {
+    const t = await get('locks/' + made.n + '.json');
+    if (t === null) m.textContent = 'Not there yet. GitHub takes a minute or two after you commit. Then tap check again.';
+    else if (JSON.parse(t).pub !== made.pub) m.textContent = 'A different password change was saved. Reload this page and start again.';
+    else { m.classList.add('ok'); m.textContent = 'Done. The new password works from now on. Reload this page to use it.'; }
+  } catch { m.textContent = "Couldn't check. Look at your connection, or at the file on GitHub."; }
+};
+$('copy').onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText($('lockText').value); b.textContent = 'Copied'; } catch { $('lockText').select(); b.textContent = 'Selected, now copy it'; } setTimeout(() => { b.textContent = 'Copy'; }, 2500); };
+$('make').onclick = () => { const s = strong(); $('new1').value = $('new2').value = s; const c = $('change').querySelector('[data-show]'); c.checked = true; c.onchange(); };
+document.querySelectorAll('[data-show]').forEach(c => { c.onchange = () => c.dataset.show.split(' ').forEach(id => { $(id).type = c.checked ? 'text' : 'password'; }); });
+document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => {
+  if (b.dataset.go === 'forgot') { forgot = true; $('oldBox').hidden = true; $('forgotNote').hidden = false; $('new1').focus(); return; }
+  forgot = false; $('oldBox').hidden = false; $('forgotNote').hidden = true; show(b.dataset.go);
+}; });
+
+load().then(n => {
+  if (broken) return note('This page needs a repair', 'The newest lock file is damaged. The owner can delete it on GitHub, in guide/locks, and change the password again.');
+  n ? show('open', false) : setup();
+}).catch(() => note("Couldn't load", 'Check your connection, then reload this page.'));
+}
+</script>
+</body>
+</html>
