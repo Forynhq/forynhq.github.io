@@ -73,7 +73,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#00
     <button type="button" class="link" data-go="forgot">I forgot it</button>
    </div>
    <p id="forgotNote" hidden>You can still set a new password. The guide will open with it after the next update, so ask for "update the guide page" afterwards.</p>
-   <label for="new1">New password, at least 14 characters</label>
+   <label for="new1">New password, at least 12 characters</label>
    <input id="new1" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
    <label for="new2">New password again</label>
    <input id="new2" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -160,7 +160,7 @@ async function openPage(page, keys) {
 const goodLock = (l, n) => !!l && l.v === 1 && l.n === n && l.rounds >= 100000 && ['pub', 'salt', 'iv', 'box'].every(k => typeof l[k] === 'string');
 function weak(pw) {
   pw = tidy(pw);
-  if ([...pw].length < 14) return 'Use at least 14 characters.';
+  if ([...pw].length < 12) return 'Use at least 12 characters.';
   if (new Set(pw.toLowerCase()).size < 7) return 'That one is too easy to guess. Mix more letters and numbers.';
   return '';
 }
