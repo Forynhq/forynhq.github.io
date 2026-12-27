@@ -191,8 +191,8 @@ const remember = key => store('readwrite', s => s.put(key, 'key')).catch(() => {
 const forget = () => store('readwrite', s => s.delete('key')).catch(() => {});
 const remembered = () => store('readonly', s => s.get('key')).catch(() => null);
 // Added under the guide, so these two are always in reach
-const BAR = '<nav aria-label="This page" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;padding:12px 16px calc(20px + env(safe-area-inset-bottom));background:#00005D;font:500 16px/1.4 Jost,system-ui,sans-serif">'
-  + ['change">Change the password', 'signout">Sign out on this device'].map(x => '<a style="display:inline-flex;align-items:center;min-height:44px;color:#fff;text-decoration:underline;text-underline-offset:3px" href="?' + x + '</a>').join('') + '</nav>';
+const BAR = '<div id="pageBar" role="navigation" aria-label="This page" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;padding:12px 16px calc(20px + env(safe-area-inset-bottom));background:#00005D;font:500 16px/1.4 Jost,system-ui,sans-serif">'
+  + ['change">Change the password', 'signout">Sign out on this device'].map(x => '<a style="display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;color:#fff;text-decoration:underline;text-underline-offset:3px" href="?' + x + '</a>').join('') + '</div>';
 let lock = null, page = null, broken = false, made = null, forgot = false;
 
 async function get(path) {                   // null when the file doesn't exist; a network fault throws
