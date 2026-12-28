@@ -73,7 +73,20 @@ input:focus-visible { outline: 3px solid #367BFD; outline-offset: 3px; }
 .ck-card.left .ck-btn { margin-top: 18px; }
 .st-steps { margin: 16px 0 0; padding-left: 26px; }
 .st-steps li { margin: 0 0 12px; }
-@media (max-width: 260px) { .st-steps { padding-left: 20px; } .st-list { padding: 10px; } }
+.st-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
+.st-tabs button { min-height: 44px; padding: 6px 4px; border: 2px solid #c9d3ea; border-radius: 12px; background: #FFFFFF; color: #00005D; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.st-tabs button[aria-pressed=true] { border-color: #00005D; background: #00005D; color: #FFFFFF; }
+.st-tabs button:focus-visible, .st-past summary:focus-visible { outline: 3px solid #367BFD; outline-offset: 2px; }
+.st-tabs + ul { margin-top: 6px; }
+.st-list li > .st-do { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 0 14px; }
+.st-past { border-top: 1px solid #e3e8f4; }
+h1 + .st-past { margin-top: 14px; }
+.st-past summary { min-height: 44px; padding: 12px 0; font-weight: 700; color: #00005D; cursor: pointer; overflow-wrap: anywhere; }
+.st-past summary span { margin-left: 8px; font-size: 14px; font-weight: 400; color: #5b6170; white-space: nowrap; }
+.st-past p { margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
+.st-past a { display: inline-block; padding: 11px 0; color: #00005D; }
+@media (max-width: 400px) { .st-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 260px) { .st-tabs { gap: 6px; } .st-tabs button { padding: 6px 0; font-size: 15px; } .st-list .ck-links .ck-link { padding-left: 0; padding-right: 0; } .st-steps { padding-left: 20px; } .st-list { padding: 10px; } }
 </style>
 </head>
 <body>
@@ -91,9 +104,16 @@ var SEND_TO = window.STUDY_SEND_TO || 'https://miracle-n8n.duckdns.org/webhook/s
 var CONNECT = 'https://miracle-n8n.duckdns.org/form/study-connect';
 var PAGE = 'https://forynhq.github.io/study/';
 var MAX_SECONDS = 120, MIN_SECONDS = 1, SEND_TIMEOUT_MS = 60000, STORE = 'foryn-study-key';
+// The lists: name, button, and what to say to get it studied. The first is used when nothing is tapped.
+// To add one, add a line here and in tools/study.py, then build and publish the page.
+var LISTS = [
+  ['work', 'Work', 'Open a work chat and say "study my links".'],
+  ['games', 'Games', 'In your games chat, say "study my links".'],
+  ['music', 'Music', 'Open a new chat and say "study my music links".'],
+  ['other', 'Other', 'Open a new chat and say "study my other links".']];
 // ====================
 (function () {
-  var app = document.getElementById('app'), key = '', waiting = null, now = null, rec = null, stream = null, chunks = [], timer = 0, began = 0, clip = null, busy = false;
+  var app = document.getElementById('app'), key = '', waiting = null, now = null, rec = null, stream = null, chunks = [], timer = 0, began = 0, clip = null, busy = false, tab = LISTS[0][0];
   var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   var STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -132,16 +152,32 @@ var MAX_SECONDS = 120, MIN_SECONDS = 1, SEND_TIMEOUT_MS = 60000, STORE = 'foryn-
   }
   function lock(id, word) { busy = true; [].forEach.call(document.querySelectorAll('button'), function (b) { b.disabled = true; }); var b = $(id); if (b) b.textContent = word; }
 
-  // ---- the waiting list ----
+  // ---- the waiting lists ----
+  function listOf(w) { return LISTS.some(function (l) { return l[0] === w.list; }) ? w.list : w.list ? 'other' : LISTS[0][0]; }
+  function named(id) { return LISTS.find(function (l) { return l[0] === id; }) || LISTS[0]; }
+  function chips(current, attr, label, counts) {
+    return '<div class="st-tabs" role="group" aria-label="' + label + '">' + LISTS.map(function (l) {
+      return '<button ' + attr + '="' + l[0] + '" aria-pressed="' + (l[0] === current) + '">' + l[1] + (counts && counts[l[0]] ? ' ' + counts[l[0]] : '') + '</button>';
+    }).join('') + '</div>';
+  }
   function list() {
     if (!waiting) return '';
-    if (!waiting.length) return '<section class="st-list"><h2>Nothing waiting</h2><p>Links you save show here until they\'re studied.</p></section>';
-    return '<section class="st-list"><h2>' + waiting.length + ' waiting</h2><ul>' + waiting.map(function (w) {
+    var counts = {}, mine = waiting.filter(function (w) { var k = listOf(w); counts[k] = (counts[k] || 0) + 1; return k === tab; });
+    return '<section class="st-list"><h2>Waiting</h2>' + chips(tab, 'data-tab', 'Which list to show', counts) + (mine.length ? '<ul>' + mine.map(function (w) {
       return '<li><div><b>' + esc(w.site) + '</b> <span>' + day(w.saved) + '</span><a href="' + esc(w.link) + '" target="_blank" rel="noopener noreferrer">' + esc(short(w.link)) + '</a>' +
-        (w.note ? '<p>' + esc(w.note) + '</p>' : '') + '</div><button class="ck-link" data-id="' + esc(w.id) + '" aria-label="Remove ' + esc(short(w.link)) + '">Remove</button></li>';
-    }).join('') + '</ul><p class="st-tip">To study them, open a session and say "study my links".</p></section>';
+        (w.note ? '<p>' + esc(w.note) + '</p>' : '') + '</div><div class="st-do"><button class="ck-link" data-edit="' + esc(w.id) + '" aria-label="Change ' + esc(short(w.link)) + '">Change</button>' +
+        '<button class="ck-link" data-id="' + esc(w.id) + '" aria-label="Remove ' + esc(short(w.link)) + '">Remove</button></div></li>';
+    }).join('') + '</ul><p class="st-tip">' + named(tab)[2] + '</p>' : '<p>Nothing waiting on ' + named(tab)[1] + '.</p>') +
+      '<div class="ck-links"><button class="ck-link" id="past">Already studied: ' + named(tab)[1] + '</button></div></section>';
   }
   function wire() {
+    [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
+      b.addEventListener('click', function () { if (busy) return; tab = b.dataset.tab; app.querySelector('.st-list').outerHTML = list(); wire(); var n = app.querySelector('[data-tab="' + tab + '"]'); if (n) n.focus(); });
+    });
+    [].forEach.call(document.querySelectorAll('[data-edit]'), function (b) {
+      b.addEventListener('click', function () { if (busy) return; now = waiting.find(function (w) { return w.id === b.dataset.edit; }); if (now) saved('On your list'); });
+    });
+    on('past', function () { past(tab); });
     [].forEach.call(document.querySelectorAll('[data-id]'), function (b) {
       b.addEventListener('click', function () {
         if (busy) return;
@@ -165,9 +201,20 @@ var MAX_SECONDS = 120, MIN_SECONDS = 1, SEND_TIMEOUT_MS = 60000, STORE = 'foryn-
     post({ action: 'add', link: link, again: again ? 'yes' : 'no' }).then(function (d) {
       if (d.status === 'full') return home('Your list is full (200 links). Study or remove some first.', '', link);
       if (d.status === 'studied') return studied(link, d.past || {});
-      now = waiting.find(function (w) { return w.id === d.id; }) || { id: d.id, link: link, site: '', note: '' };
+      now = waiting.find(function (w) { return w.id === d.id; }) || { id: d.id, link: link, site: '', note: '' }; tab = listOf(now);
       saved(d.status === 'waiting' ? 'Already on your list' : 'Saved');
     }).catch(function (e) { key || e.code !== 401 ? home(why(e), '', link) : locked(); }).finally(function () { busy = false; });
+  }
+  function past(which) {
+    if (busy) return; lock('past', 'Opening…');
+    post({ action: 'past', list: which }).then(function (d) {
+      var all = d.studied || [];
+      draw('<h1>Studied: ' + named(which)[1] + '</h1>' + (all.length ? all.map(function (p) {
+        return '<details class="st-past"><summary>' + esc(p.title) + '<span>' + day(p.on) + '</span></summary>' + (p.summary ? '<p>' + esc(p.summary) + '</p>' : '') +
+          (p.decision ? '<p><b>Decision:</b> ' + esc(p.decision.replace(': ', ', ')) + '</p>' : '') + '<a href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Open the link</a></details>';
+      }).join('') : '<p class="ck-help">Nothing here yet.</p>') + '<div class="ck-links"><button class="ck-link" id="home">Back to my list</button></div>');
+      app.querySelector('.ck-card').classList.add('left'); on('home', function () { home(); });
+    }).catch(function (e) { key ? home(why(e)) : locked(); }).finally(function () { busy = false; });
   }
   function studied(link, p) {
     draw('<h1>You\'ve studied this already</h1><p class="ck-help"><b>' + esc(p.title) + '</b></p><p class="ck-help">' + [p.on && 'Studied ' + day(p.on), p.decision && 'Decision: ' + esc(p.decision.replace(': ', ', '))].filter(Boolean).join('. ') + '.</p>' +
@@ -178,10 +225,20 @@ var MAX_SECONDS = 120, MIN_SECONDS = 1, SEND_TIMEOUT_MS = 60000, STORE = 'foryn-
     release();
     var has = now.note;
     draw('<h1>' + title + '</h1><p class="ck-help st-url">' + esc(short(now.link)) + '</p>' + bad(message) +
+      '<p class="st-ask">Which list?</p>' + chips(listOf(now), 'data-list', 'Which list') +
       (has ? '<p class="st-said"><b>Your note</b>' + esc(has) + '</p>' : '<p class="st-ask">Want something particular from it?</p>') +
       '<button class="ck-rec' + (has ? ' small' : '') + '" id="rec" aria-label="' + (has ? 'Record it again' : 'Record what you want') + '">' + MIC + '</button><p class="ck-label">' + (has ? 'Say it again' : 'Tap and say it') + '</p>' +
       '<div class="ck-links"><button class="ck-link" id="type">' + (has ? 'Fix the words' : 'Type it instead') + '</button><button class="ck-link" id="undo">Remove it</button><button class="ck-link" id="home">See my list</button></div>',
       '<p class="ck-foot">' + (has ? 'You can close this page.' : 'That\'s optional. You can close this page now.') + ' Groq turns recordings into words. The recording is deleted the same day.</p>');
+    [].forEach.call(document.querySelectorAll('[data-list]'), function (b) {
+      b.addEventListener('click', function () {
+        var to = b.dataset.list; if (busy || to === listOf(now)) return; lock('', '');
+        post({ action: 'move', id: now.id, list: to }).then(function (d) {
+          if (d.status === 'gone') return home('That link is no longer on your list.'); now.list = tab = to; saved(title);
+          var n = app.querySelector('[data-list="' + to + '"]'); if (n) n.focus({ preventScroll: true });
+        }).catch(function (e) { key ? saved(title, why(e)) : locked(); }).finally(function () { busy = false; });
+      });
+    });
     on('rec', record); on('type', function () { write(); }); on('home', function () { home(); });
     on('undo', function () { if (busy) return; lock('undo', 'Removing…'); post({ action: 'remove', id: now.id }).then(function () { home('', 'Removed.'); }).catch(function (e) { key ? saved(title, why(e)) : locked(); }).finally(function () { busy = false; }); });
   }
