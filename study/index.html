@@ -77,6 +77,9 @@ input:focus-visible { outline: 3px solid #367BFD; outline-offset: 3px; }
 .st-tabs button { min-height: 44px; padding: 6px 4px; border: 2px solid #c9d3ea; border-radius: 12px; background: #FFFFFF; color: #00005D; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .st-tabs button[aria-pressed=true] { border-color: #00005D; background: #00005D; color: #FFFFFF; }
 .st-tabs button:focus-visible, .st-past summary:focus-visible { outline: 3px solid #367BFD; outline-offset: 2px; }
+.st-tabs button[data-list][aria-pressed=true]::before { content: '\2713\00a0'; }
+.st-on { min-height: 3em; margin: 8px 0 0; text-align: center; color: #5b6170; font-size: 16px; line-height: 1.5; }
+.st-list .st-also { display: block; color: #5b6170; font-size: 14px; }
 .st-tabs + ul { margin-top: 6px; }
 .st-list li > .st-do { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 0 14px; }
 .st-past { border-top: 1px solid #e3e8f4; }
@@ -104,7 +107,7 @@ var SEND_TO = window.STUDY_SEND_TO || 'https://miracle-n8n.duckdns.org/webhook/s
 var CONNECT = 'https://miracle-n8n.duckdns.org/form/study-connect';
 var PAGE = 'https://forynhq.github.io/study/';
 var MAX_SECONDS = 120, MIN_SECONDS = 1, SEND_TIMEOUT_MS = 60000, STORE = 'foryn-study-key';
-// The lists: name, button, and what to say to get it studied. The first is used when nothing is tapped.
+// The lists (a link can be on several): name, button, and what to say to get it studied. The first is used when nothing is tapped.
 // To add one, add a line here and in tools/study.py, then build and publish the page.
 var LISTS = [
   ['work', 'Work', 'Open a work chat and say "study my links".'],
@@ -113,7 +116,7 @@ var LISTS = [
   ['other', 'Other', 'Open a new chat and say "study my other links".']];
 // ====================
 (function () {
-  var app = document.getElementById('app'), key = '', waiting = null, now = null, rec = null, stream = null, chunks = [], timer = 0, began = 0, clip = null, busy = false, tab = LISTS[0][0];
+  var app = document.getElementById('app'), key = '', waiting = null, now = null, rec = null, stream = null, chunks = [], timer = 0, began = 0, clip = null, busy = false, tab = LISTS[0][0], sending = null;
   var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   var STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -131,7 +134,9 @@ var LISTS = [
   function remember(k) { try { if (k) localStorage.setItem(STORE, k); else localStorage.removeItem(STORE); } catch (e) { } }
 
   // ---- talking to n8n ----
-  function post(fields, sound) {
+  var last = Promise.resolve();      // one request at a time, in order, so a note never overtakes a change of list
+  function post(fields, sound) { var p = last.then(function () { return ask(fields, sound); }); last = p.catch(function () { }); return p; }
+  function ask(fields, sound) {
     var f = new FormData(); f.append('key', key);
     Object.keys(fields).forEach(function (k) { f.append(k, fields[k]); });
     if (sound) f.append('audio', sound, 'note');
@@ -140,7 +145,7 @@ var LISTS = [
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (r.status === 401) { key = ''; remember(''); }
         if (!r.ok) throw { code: r.status, why: d.status };
-        waiting = d.waiting || []; return d;
+        waiting = together(d.waiting || []); return d;
       });
     }).finally(function () { clearTimeout(late); });
   }
@@ -154,19 +159,27 @@ var LISTS = [
 
   // ---- the waiting lists ----
   function listOf(w) { return LISTS.some(function (l) { return l[0] === w.list; }) ? w.list : w.list ? 'other' : LISTS[0][0]; }
+  function together(rows) {      // n8n sends one row for each list a link is on: show each link once
+    var by = {}, all = [];
+    rows.forEach(function (w) { var k = '$' + w.link, l = listOf(w); if (!by[k]) { by[k] = w; w.lists = []; all.push(w); } if (by[k].lists.indexOf(l) < 0) by[k].lists.push(l); by[k].note = by[k].note || w.note; });
+    return all;
+  }
+  function names(lists) { var n = LISTS.filter(function (l) { return lists.indexOf(l[0]) >= 0; }).map(function (l) { return l[1]; }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; }
   function named(id) { return LISTS.find(function (l) { return l[0] === id; }) || LISTS[0]; }
-  function chips(current, attr, label, counts) {
+  function chips(chosen, attr, label, counts) {
     return '<div class="st-tabs" role="group" aria-label="' + label + '">' + LISTS.map(function (l) {
-      return '<button ' + attr + '="' + l[0] + '" aria-pressed="' + (l[0] === current) + '">' + l[1] + (counts && counts[l[0]] ? ' ' + counts[l[0]] : '') + '</button>';
+      return '<button ' + attr + '="' + l[0] + '" aria-pressed="' + (chosen.indexOf(l[0]) >= 0) + '">' + l[1] + (counts && counts[l[0]] ? ' ' + counts[l[0]] : '') + '</button>';
     }).join('') + '</div>';
   }
+  function also(w) { return names(w.lists.filter(function (l) { return l !== tab; })); }
+  function off(w) { return w.lists.length > 1 ? 'Take off ' + named(tab)[1] : 'Remove'; }
   function list() {
     if (!waiting) return '';
-    var counts = {}, mine = waiting.filter(function (w) { var k = listOf(w); counts[k] = (counts[k] || 0) + 1; return k === tab; });
-    return '<section class="st-list"><h2>Waiting</h2>' + chips(tab, 'data-tab', 'Which list to show', counts) + (mine.length ? '<ul>' + mine.map(function (w) {
+    var counts = {}, mine = waiting.filter(function (w) { w.lists.forEach(function (k) { counts[k] = (counts[k] || 0) + 1; }); return w.lists.indexOf(tab) >= 0; });
+    return '<section class="st-list"><h2>Waiting</h2>' + chips([tab], 'data-tab', 'Which list to show', counts) + (mine.length ? '<ul>' + mine.map(function (w) {
       return '<li><div><b>' + esc(w.site) + '</b> <span>' + day(w.saved) + '</span><a href="' + esc(w.link) + '" target="_blank" rel="noopener noreferrer">' + esc(short(w.link)) + '</a>' +
-        (w.note ? '<p>' + esc(w.note) + '</p>' : '') + '</div><div class="st-do"><button class="ck-link" data-edit="' + esc(w.id) + '" aria-label="Change ' + esc(short(w.link)) + '">Change</button>' +
-        '<button class="ck-link" data-id="' + esc(w.id) + '" aria-label="Remove ' + esc(short(w.link)) + '">Remove</button></div></li>';
+        (w.lists.length > 1 ? '<span class="st-also">Also on ' + also(w) + '</span>' : '') + (w.note ? '<p>' + esc(w.note) + '</p>' : '') + '</div><div class="st-do"><button class="ck-link" data-edit="' + esc(w.id) + '" aria-label="Change ' + esc(short(w.link)) + '">Change</button>' +
+        '<button class="ck-link" data-id="' + esc(w.id) + '" aria-label="' + off(w) + ' ' + esc(short(w.link)) + '">' + off(w) + '</button></div></li>';
     }).join('') + '</ul><p class="st-tip">' + named(tab)[2] + '</p>' : '<p>Nothing waiting on ' + named(tab)[1] + '.</p>') +
       '<div class="ck-links"><button class="ck-link" id="past">Already studied: ' + named(tab)[1] + '</button></div></section>';
   }
@@ -181,8 +194,9 @@ var LISTS = [
     [].forEach.call(document.querySelectorAll('[data-id]'), function (b) {
       b.addEventListener('click', function () {
         if (busy) return;
-        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to remove'; setTimeout(function () { if (b.isConnected && !b.disabled) { b.dataset.sure = ''; b.textContent = 'Remove'; } }, 4000); return; }
-        lock('', ''); post({ action: 'remove', id: b.dataset.id }).then(function () { home('', 'Removed.'); }).catch(function (e) { key ? home(why(e)) : locked(); }).finally(function () { busy = false; });
+        var w = waiting.find(function (x) { return x.id === b.dataset.id; }), part = w && w.lists.length > 1, done = part ? 'Taken off ' + named(tab)[1] + '. Still on ' + also(w) + '.' : 'Removed.', word = w ? off(w) : 'Remove';
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = part ? 'Tap again to take off' : 'Tap again to remove'; setTimeout(function () { if (b.isConnected && !b.disabled) { b.dataset.sure = ''; b.textContent = word; } }, 4000); return; }
+        lock('', ''); post(part ? { action: 'remove', id: b.dataset.id, lists: tab } : { action: 'remove', id: b.dataset.id }).then(function () { home('', done); }).catch(function (e) { key ? home(why(e)) : locked(); }).finally(function () { busy = false; });
       });
     });
   }
@@ -201,7 +215,8 @@ var LISTS = [
     post({ action: 'add', link: link, again: again ? 'yes' : 'no' }).then(function (d) {
       if (d.status === 'full') return home('Your list is full (200 links). Study or remove some first.', '', link);
       if (d.status === 'studied') return studied(link, d.past || {});
-      now = waiting.find(function (w) { return w.id === d.id; }) || { id: d.id, link: link, site: '', note: '' }; tab = listOf(now);
+      now = waiting.find(function (w) { return w.id === d.id; }) || { id: d.id, link: link, site: '', note: '', lists: [LISTS[0][0]] }; tab = now.lists[0];
+      now.fresh = d.status === 'saved' && !again;      // just saved: no list tapped yet, so the first tap chooses instead of adding
       saved(d.status === 'waiting' ? 'Already on your list' : 'Saved');
     }).catch(function (e) { key || e.code !== 401 ? home(why(e), '', link) : locked(); }).finally(function () { busy = false; });
   }
@@ -221,25 +236,39 @@ var LISTS = [
       '<button class="ck-btn quiet" id="again">Study it again</button><div class="ck-links"><button class="ck-link" id="home">See my list</button></div>');
     on('again', function () { save(link, true); }); on('home', function () { home(); });
   }
+  function where() { return now.fresh ? 'Tap all that fit, or leave it on ' + LISTS[0][1] + '.' : 'On ' + names(now.lists) + '.'; }
+  // The buttons change at once and the latest choice is sent, so several quick taps all count
+  function pick(id, title) {
+    var link = now, before = link.kept || { lists: link.lists.slice(), fresh: link.fresh }, at = link.lists.indexOf(id), next = link.fresh ? [id] : at < 0 ? link.lists.concat(id) : link.lists.filter(function (l) { return l !== id; });
+    if (!next.length) { $('where').textContent = 'Keep at least one list. To take the link off, tap Remove it.'; return; }
+    link.kept = before; link.lists = next; link.fresh = false; link.changed = true; tab = next[0];
+    [].forEach.call(document.querySelectorAll('[data-list]'), function (b) { b.setAttribute('aria-pressed', next.indexOf(b.dataset.list) >= 0); });
+    $('where').textContent = 'Saving…';
+    if (!sending) sending = send(link, title).finally(function () { sending = null; });
+  }
+  function send(link, title) {
+    link.changed = false; var sent = link.lists.slice();
+    return post({ action: 'move', id: link.id, lists: sent.join(',') }).then(function (d) {
+      if (d.status === 'gone') { if (now === link) home('That link is no longer on your list.'); return; }
+      link.kept = { lists: sent, fresh: false };
+      if (link.changed) return send(link, title);
+      link.kept = null; if (now === link && $('where')) $('where').textContent = where();
+    }).catch(function (e) {
+      link.lists = link.kept.lists; link.fresh = link.kept.fresh; link.kept = null; link.changed = false;
+      if (!key) return locked(); if (now === link && $('where')) saved(title, why(e));
+    });
+  }
   function saved(title, message) {
     release();
     var has = now.note;
     draw('<h1>' + title + '</h1><p class="ck-help st-url">' + esc(short(now.link)) + '</p>' + bad(message) +
-      '<p class="st-ask">Which list?</p>' + chips(listOf(now), 'data-list', 'Which list') +
+      '<p class="st-ask">Which lists?</p>' + chips(now.fresh ? [] : now.lists, 'data-list', 'Which lists') + '<p class="st-on" id="where" role="status">' + where() + '</p>' +
       (has ? '<p class="st-said"><b>Your note</b>' + esc(has) + '</p>' : '<p class="st-ask">Want something particular from it?</p>') +
       '<button class="ck-rec' + (has ? ' small' : '') + '" id="rec" aria-label="' + (has ? 'Record it again' : 'Record what you want') + '">' + MIC + '</button><p class="ck-label">' + (has ? 'Say it again' : 'Tap and say it') + '</p>' +
       '<div class="ck-links"><button class="ck-link" id="type">' + (has ? 'Fix the words' : 'Type it instead') + '</button><button class="ck-link" id="undo">Remove it</button><button class="ck-link" id="home">See my list</button></div>',
       '<p class="ck-foot">' + (has ? 'You can close this page.' : 'That\'s optional. You can close this page now.') + ' Groq turns recordings into words. The recording is deleted the same day.</p>');
-    [].forEach.call(document.querySelectorAll('[data-list]'), function (b) {
-      b.addEventListener('click', function () {
-        var to = b.dataset.list; if (busy || to === listOf(now)) return; lock('', '');
-        post({ action: 'move', id: now.id, list: to }).then(function (d) {
-          if (d.status === 'gone') return home('That link is no longer on your list.'); now.list = tab = to; saved(title);
-          var n = app.querySelector('[data-list="' + to + '"]'); if (n) n.focus({ preventScroll: true });
-        }).catch(function (e) { key ? saved(title, why(e)) : locked(); }).finally(function () { busy = false; });
-      });
-    });
-    on('rec', record); on('type', function () { write(); }); on('home', function () { home(); });
+    [].forEach.call(document.querySelectorAll('[data-list]'), function (b) { b.addEventListener('click', function () { if (!busy) pick(b.dataset.list, title); }); });
+    on('rec', record); on('type', function () { write(); }); on('home', function () { if (busy) return; if (!sending) return home(); lock('home', 'Saving…'); sending.finally(function () { busy = false; if (now && key) home(); }); });
     on('undo', function () { if (busy) return; lock('undo', 'Removing…'); post({ action: 'remove', id: now.id }).then(function () { home('', 'Removed.'); }).catch(function (e) { key ? saved(title, why(e)) : locked(); }).finally(function () { busy = false; }); });
   }
   function write(message, kept) {
@@ -328,7 +357,7 @@ var LISTS = [
     if (a.k) return setup();                      // just connected
     home(); load();
   }
-  window.addEventListener('beforeunload', function (e) { if (clip || (rec && rec.state === 'recording')) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function (e) { if (clip || sending || (rec && rec.state === 'recording')) { e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('hashchange', function () { if (location.hash && !busy) open(); }); open();
 })();
 </script>
