@@ -72,7 +72,7 @@ footer{color:var(--muted);font-size:14.5px;text-align:center;padding-block:20px 
 @media (min-width:700px){.cards.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}.cards.three .card{padding:20px}.areas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.card{padding:26px}}
 @media (max-width:300px){body{font-size:15px;hyphens:auto}.wrap{padding-inline:10px}header{padding-block:16px 26px}header img{width:96px;margin-bottom:18px}h1{font-size:23px}h2{font-size:20px}.card,.how{padding:14px}.area{padding:10px 12px}.btn{font-size:16px;padding:10px 16px;width:100%}.label{font-size:11px}}
 
-/* Image viewer: "See the messages" opens the demo image centred over the page (CSS :target, no script needed) */
+/* Video viewer: "Watch the demo" on the reminders card opens the video centred over the page (CSS :target; the script only stops it on closing) */
 .viewer{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:max(56px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:rgba(0,0,40,.97)}
 .viewer:target{display:flex}
 .viewer .shade{position:absolute;inset:0}
@@ -80,6 +80,7 @@ footer{color:var(--muted);font-size:14.5px;text-align:center;padding-block:20px 
 .viewer .close{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:30px;line-height:1;text-decoration:none}
 @media (max-width:600px){.viewer{align-items:flex-start;overflow-y:auto;overscroll-behavior:contain;padding-top:max(64px,env(safe-area-inset-top))}.viewer picture{width:100%}.viewer img{width:100%;max-width:100%;max-height:none}.viewer .close{background:rgba(0,0,40,.8)}}
 .viewer .close:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.viewer video{position:relative;display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px);aspect-ratio:9/16;background:var(--navy);border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.45)}@media (max-width:600px){.viewer{align-items:center}}
 </style>
 </head>
 <body>
@@ -146,13 +147,13 @@ footer{color:var(--muted);font-size:14.5px;text-align:center;padding-block:20px 
 
   <section id="demos">
     <h2>Working demos</h2>
-    <p class="intro">Built to show how a system works. Not yet used by a business. Each has a short video or the real messages it sent; happy to walk you through any of them live.</p>
+    <p class="intro">Built to show how a system works. Not yet used by a business. Each has a short video, and we're happy to walk you through any of them live.</p>
     <div class="cards three four">
       <article class="card">
         <span class="label l-demo">Demo</span>
-        <h3>Payment reminders</h3>
-        <p>Buyers on a payment plan get a reminder before, on and after each due date, with the amount and balance. The owner gets one message: who is behind, what is due this week and what is still owed.</p>
-        <a class="watch" href="#reminders-messages">See the messages</a>
+        <h3>Reminders</h3>
+        <p>Customers are reminded before a balance is due, before items are due back or before a booking ends. The owner gets one message with the answers. The payment part is built and tested; the video shows sample messages.</p>
+        <a class="watch" href="#reminders-messages">Watch the demo</a>
       </article>
       <article class="card">
         <span class="label l-demo">Demo</span>
@@ -209,11 +210,11 @@ footer{color:var(--muted);font-size:14.5px;text-align:center;padding-block:20px 
 </main>
 
 <footer>Foryn · Lagos, Nigeria</footer>
-<div class="viewer" id="reminders-messages" role="dialog" aria-label="Payment reminders demo: the messages">
+<div class="viewer" id="reminders-messages" role="dialog" aria-label="Reminders demo video">
   <a class="shade" href="#demos" aria-label="Close"></a>
-  <picture><source media="(max-width:600px)" srcset="https://forynhq.github.io/demos/payment-reminders-phone.jpg"><img src="https://forynhq.github.io/demos/payment-reminders.jpg" alt="Demo: three instalment reminders sent to buyers, and the owner's summary of who is behind, what is due this week and what is still owed. All four sent at 20:10." width="1080" height="1143"></picture>
+  <video controls playsinline preload="metadata" poster="demos/reminders-poster.jpg" width="1080" height="1920" aria-label="Demo video, 37 seconds, sample messages: a customer is reminded of a balance, another that chairs are due back, a third that a car booking is ending, then the owner gets one message with all three."><source src="demos/reminders.mp4" type="video/mp4"></video>
   <a class="close" href="#demos" aria-label="Close">&times;</a>
 </div>
-<script>document.addEventListener('keydown',e=>{if(e.key==='Escape'&&location.hash==='#reminders-messages')location.hash='demos'})</script>
+<script>document.addEventListener('keydown',e=>{if(e.key==='Escape'&&location.hash==='#reminders-messages')location.hash='demos'});addEventListener('hashchange',()=>{if(location.hash!=='#reminders-messages')document.querySelector('.viewer video').pause()})</script>
 </body>
 </html>
